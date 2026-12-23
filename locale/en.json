@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "AI Daily Digest",
-    "description": "Builds a daily digest from your long-term and temporary interests: searches news and projects, dedupes, backfills within limits, keeps factual summaries neutral, and writes per-item evaluations in the current agent's persona before delivering it to a chosen conversation."
+    "description": "Guided first-run setup confirms environment, interests, volume, backfills and evaluation voice. It searches news and GitHub projects, dedupes and backfills within limits, and writes each item as a neutral fact followed by an evaluation in the target agent's persona or an optional report-only voice."
   }
 }

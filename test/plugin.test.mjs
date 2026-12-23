@@ -29,6 +29,8 @@ const toolsModule = await import('../lib/tools.js');
 const searchModule = await import('../lib/search.js');
 const pathsModule = await import('../lib/paths.js');
 const commandsModule = await import('../lib/commands.js');
+const personaModule = await import('../lib/persona.js');
+const promptsModule = await import('../lib/prompts.js');
 
 const { applyConfigPatch, ConfigError, defaultProfile, isConfigured, loadProfile, saveProfile } = profileModule;
 const { addInterest, collectExpiredInterests, listInterests, loadLongTerm, promoteInterest } = preferencesModule;
@@ -36,6 +38,7 @@ const { findDuplicate, readArchive, recentArchives, writeArchive } = archiveModu
 const { loadState } = stateModule;
 const { createToolDefinitions } = toolsModule;
 const { searchNews } = searchModule;
+const { describePersona } = personaModule;
 
 beforeEach(() => {
   fs.rmSync(home, { recursive: true, force: true });
@@ -108,6 +111,109 @@ test('config patch is structured, validates bounds, and sets the target session'
   const loaded = loadProfile();
   assert.equal(loaded.settings.targetSessionId, saved.settings.targetSessionId);
   assert.equal(loaded.settings.maxChars, 900);
+});
+
+test('setup stays disabled until the final complete flag, which binds the session as target', async () => {
+  const ctx = { get() { return undefined; } };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-setup' } } };
+  const settings = {
+    includeGithub: false,
+    schedule: { time: '23:59:00', timeZone: 'UTC' },
+  };
+
+  const draft = await definitions.ai_digest_configure.execute({ settings, complete: false }, exec);
+  assert.equal(draft.ok, true);
+  assert.equal(draft.configured, false);
+  assert.equal(loadProfile().setupComplete, false);
+  assert.equal(loadProfile().settings.targetSessionId, '');
+
+  const done = await definitions.ai_digest_configure.execute(
+    {
+      settings: { ...settings, evaluationVoice: { mode: 'custom', text: '评价直接说判断。' } },
+      complete: true,
+    },
+    exec,
+  );
+  assert.equal(done.ok, true);
+  assert.equal(done.configured, true);
+  assert.equal(loadProfile().setupComplete, true);
+  assert.equal(loadProfile().settings.targetSessionId, 'session-setup');
+  assert.equal(loadProfile().settings.evaluationVoice.mode, 'custom');
+  assert.equal(loadProfile().settings.evaluationVoice.text, '评价直接说判断。');
+});
+
+test('persona sources point to the preset, persona plugin, workspace instructions, and profile', async () => {
+  const cwd = path.join(home, 'workspace');
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'AGENTS.md'), '# identity\n', 'utf8');
+  const registry = {
+    defaultId: 'standard',
+    composedPreset: () => 'standard',
+    remoteExportList: async () => ({
+      presets: [{ id: 'standard', name: 'Standard', description: 'default', isDefault: true }],
+    }),
+    list: async () => [{ id: 'standard', name: 'Standard' }],
+    compositionInventory: async () => [
+      {
+        id: 'standard',
+        isDefault: true,
+        rows: [
+          { moduleName: '@deepseek-ai/dsh-persona' },
+          { moduleName: '@deepseek-ai/dsh-agent-instructions' },
+        ],
+      },
+    ],
+  };
+  const profileDir = path.join(home, 'profiles', 'test');
+  const patchPath = path.join(profileDir, 'cordis.patch.yml');
+  const ctx = {
+    profileContext: { name: 'test', dir: profileDir, patchPath },
+    get(name) {
+      if (name === 'agentPresets') return registry;
+      if (name === 'profileContext') return this.profileContext;
+      return undefined;
+    },
+  };
+  const agent = {
+    ctx: {},
+    session: { id: 'session-test', header: { cwd, agentPreset: 'standard' } },
+  };
+  const configured = applyConfigPatch(
+    defaultProfile(),
+    { settings: { includeGithub: false, schedule: { time: '23:59:00', timeZone: 'UTC' } } },
+    { sessionId: 'session-test' },
+  ).profile;
+  const source = await describePersona(ctx, agent, configured);
+
+  assert.equal(source.inherit.presetId, 'standard');
+  assert.equal(source.inherit.isDefault, true);
+  assert.ok(source.inherit.workspaceInstructions.includes(path.join(cwd, 'AGENTS.md')));
+  assert.ok(source.inherit.sources.some((item) => item.kind === 'plugin' && item.value === '@deepseek-ai/dsh-persona'));
+  assert.ok(source.inherit.sources.some((item) => item.kind === 'instructions' && item.path === path.join(cwd, 'AGENTS.md')));
+  assert.ok(source.inherit.sources.some((item) => item.kind === 'profile' && item.path === patchPath));
+  assert.ok(source.inherit.summary.includes('@deepseek-ai/dsh-persona'));
+  assert.ok(source.inherit.summary.includes(path.join(cwd, 'AGENTS.md')));
+  assert.equal(source.matchesTarget, true);
+});
+
+test('the onboarding prompt carries the session id, persona summary, and final-complete rule', () => {
+  const prompt = promptsModule.buildOnboardingPrompt({
+    sessionId: 'session-prompts',
+    personaSummary: '目标会话 preset：standard\n人设插件：@deepseek-ai/dsh-persona',
+  });
+  assert.match(prompt, /session-prompts/);
+  assert.match(prompt, /@deepseek-ai\/dsh-persona/);
+  assert.match(prompt, /complete: true/);
+  assert.match(prompt, /当前人设/);
+});
+
+test('the default evaluation guidance uses the target agent persona and custom text is substituted', () => {
+  const inherited = promptsModule.evaluationVoiceGuidance(defaultProfile());
+  assert.match(inherited, /当前会话的 Agent 人设/);
+  const profile = defaultProfile();
+  profile.settings.evaluationVoice = { mode: 'custom', text: '别播报，直接说判断。' };
+  assert.match(promptsModule.evaluationVoiceGuidance(profile), /别播报，直接说判断。/);
 });
 
 test('temporary interests use natural days and expire with grace', () => {
@@ -219,6 +325,9 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
   const statusBefore = await definitions.ai_digest_status.execute({}, exec);
   assert.equal(statusBefore.ok, true);
   assert.equal(statusBefore.configured, false);
+  assert.equal(statusBefore.currentSessionId, 'session-test');
+  assert.equal(statusBefore.persona.currentSessionId, 'session-test');
+  assert.equal(statusBefore.environment.currentSessionId, 'session-test');
 
   const configured = await definitions.ai_digest_configure.execute(
     {
@@ -230,19 +339,25 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
         maxBackfills: 1,
         includeGithub: false,
         schedule: { time: '23:59:00', timeZone: 'UTC' },
+        evaluationVoice: { mode: 'custom', text: '少点播报腔，直接说判断。' },
       },
       topics: [{ text: 'AI', weight: 2 }],
+      complete: true,
     },
     exec,
   );
   assert.equal(configured.ok, true);
   assert.equal(configured.configured, true);
   assert.equal(configured.targetSessionId, 'session-test');
+  assert.equal(configured.settings.evaluationVoice.mode, 'custom');
 
   const began = await definitions.ai_digest_begin.execute({}, exec);
   assert.equal(began.ok, true);
   assert.ok(began.guide.includes(began.reportDate));
   assert.ok(!began.guide.includes('{{'));
+  assert.ok(began.guide.includes('少点播报腔，直接说判断。'));
+  assert.ok(began.guide.includes('评价：'));
+  assert.ok(began.guide.includes('紧跟在该条事实下面'));
 
   const wrongSession = await definitions.ai_digest_begin.execute({}, {
     agent: { session: { id: 'session-other' } },
@@ -300,6 +415,7 @@ test('finish rejects summaries longer than 20 characters', async () => {
   await definitions.ai_digest_configure.execute(
     {
       settings: { includeGithub: false, newsMin: 1, newsMax: 2, schedule: { time: '23:59:00', timeZone: 'UTC' } },
+      complete: true,
     },
     exec,
   );
@@ -355,9 +471,10 @@ test('the /digest command registers and can start setup and a manual run', async
 
   const setup = await definition.handler({ agent, rawInput: ' setup' });
   assert.equal(setup.kind, 'success');
-  assert.equal(loadProfile().settings.targetSessionId, 'session-cmd');
+  assert.equal(loadProfile().settings.targetSessionId, '');
   assert.equal(messages.length, 1);
-  assert.ok(messages[0].content[0].text.includes('AI 日报配置'));
+  assert.ok(messages[0].content[0].text.includes('AI 日报首次设置'));
+  assert.ok(messages[0].content[0].text.includes('complete: true'));
 
   const configured = applyConfigPatch(
     loadProfile(),
