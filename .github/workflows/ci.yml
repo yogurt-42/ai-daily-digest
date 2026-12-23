@@ -5,15 +5,17 @@ on:
   pull_request:
 
 jobs:
-  syntax:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Syntax check
         run: |
-          for f in scripts/*.mjs; do node --check "$f"; done
-      - name: Shell check
-        run: bash -n scripts/set-github-token.sh
+          for file in lib/*.js scripts/*.mjs test/*.mjs; do
+            node --check "$file"
+          done
+      - name: Tests
+        run: npm test

@@ -1,0 +1,65 @@
+{
+  "name": "dsh-ai-daily-digest",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Preference-aware AI daily digest for DeepSeek Harness: search, dedupe, backfill, and write a daily report with neutral facts and per-item persona evaluations.",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "digest",
+    "daily",
+    "ai",
+    "news",
+    "schedule"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yogurt-42/ai-daily-digest.git"
+  },
+  "homepage": "https://github.com/yogurt-42/ai-daily-digest#readme",
+  "bugs": {
+    "url": "https://github.com/yogurt-42/ai-daily-digest/issues"
+  },
+  "icon": "./icon.svg",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib",
+    "prompts",
+    "locale",
+    "scripts",
+    "docs",
+    "assets",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.0-rc.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

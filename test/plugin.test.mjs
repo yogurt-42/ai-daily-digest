@@ -1,0 +1,378 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  addDateDays,
+  canonicalUrl,
+  charLength,
+  localDateString,
+  localTimeString,
+  normalizeRepo,
+  normalizeScheduleTime,
+  normalizeTitle,
+  titleSimilarity,
+} from '../lib/util.js';
+
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-digest-test-'));
+process.env.AI_DAILY_DIGEST_HOME = home;
+process.env.DSH_PROFILE = 'test';
+process.env.GITHUB_TOKEN = '';
+process.env.GH_TOKEN = '';
+
+const profileModule = await import('../lib/profile.js');
+const preferencesModule = await import('../lib/preferences.js');
+const archiveModule = await import('../lib/archive.js');
+const stateModule = await import('../lib/state.js');
+const toolsModule = await import('../lib/tools.js');
+const searchModule = await import('../lib/search.js');
+const pathsModule = await import('../lib/paths.js');
+const commandsModule = await import('../lib/commands.js');
+
+const { applyConfigPatch, ConfigError, defaultProfile, isConfigured, loadProfile, saveProfile } = profileModule;
+const { addInterest, collectExpiredInterests, listInterests, loadLongTerm, promoteInterest } = preferencesModule;
+const { findDuplicate, readArchive, recentArchives, writeArchive } = archiveModule;
+const { loadState } = stateModule;
+const { createToolDefinitions } = toolsModule;
+const { searchNews } = searchModule;
+
+beforeEach(() => {
+  fs.rmSync(home, { recursive: true, force: true });
+  fs.mkdirSync(home, { recursive: true });
+});
+
+test('zoning and date helpers use the requested timezone', () => {
+  const date = new Date('2026-12-22T16:30:15Z');
+  assert.equal(localDateString(date, 'Asia/Shanghai'), '2026-12-23');
+  assert.equal(localTimeString(date, 'Asia/Shanghai'), '00:30:15');
+  assert.equal(addDateDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(normalizeScheduleTime('8:05'), '08:05:00');
+  assert.equal(normalizeScheduleTime('08:30:15'), '08:30:15');
+  assert.equal(normalizeScheduleTime('24:00'), null);
+});
+
+test('url, repo, and headline helpers are conservative but useful', () => {
+  assert.equal(
+    canonicalUrl('https://www.example.com/a/b/?utm_source=x&utm_medium=y#part'),
+    'https://example.com/a/b',
+  );
+  assert.equal(normalizeRepo('https://github.com/Foo/Bar.git'), 'Foo/Bar');
+  assert.equal(normalizeRepo('foo/bar'), 'foo/bar');
+  assert.equal(normalizeRepo('not a repo'), '');
+  assert.equal(normalizeTitle('Hello, World!'), 'helloworld');
+  assert.ok(titleSimilarity('DeepSeek 发布新模型', 'DeepSeek发布新模型') > 0.9);
+  assert.ok(titleSimilarity('DeepSeek 发布新模型', '完全不同的标题') < 0.2);
+});
+
+test('config patch is structured, validates bounds, and sets the target session', () => {
+  const base = defaultProfile();
+  assert.equal(isConfigured(base), false);
+  const { profile, wasSetup } = applyConfigPatch(
+    base,
+    {
+      user: { about: 'agent operator' },
+      settings: {
+        newsMin: 2,
+        newsMax: 4,
+        maxChars: 900,
+        maxBackfills: 1,
+        dedupeDays: 2,
+        retentionDays: 8,
+        relevance: 'strong',
+        includeGithub: false,
+        schedule: { time: '09:15', timeZone: 'Asia/Shanghai' },
+      },
+      topics: [{ text: 'AI', weight: 2 }],
+      excludes: ['crypto'],
+      projects: ['owner/repo'],
+    },
+    { sessionId: 'session-test' },
+  );
+  assert.equal(wasSetup, false);
+  assert.equal(profile.setupComplete, true);
+  assert.equal(profile.settings.targetSessionId, 'session-test');
+  assert.equal(profile.settings.schedule.time, '09:15:00');
+  assert.equal(profile.settings.relevance, 'strong');
+  assert.throws(
+    () => applyConfigPatch(base, { settings: { newsMin: 7, newsMax: 5 } }, { sessionId: 's' }),
+    ConfigError,
+  );
+  assert.throws(
+    () => applyConfigPatch(base, { settings: { dedupeDays: 9, retentionDays: 3 } }, { sessionId: 's' }),
+    ConfigError,
+  );
+  assert.throws(() => applyConfigPatch(base, { settings: {} }, {}), /target conversation/i);
+
+  const saved = saveProfile(profile);
+  const loaded = loadProfile();
+  assert.equal(loaded.settings.targetSessionId, saved.settings.targetSessionId);
+  assert.equal(loaded.settings.maxChars, 900);
+});
+
+test('temporary interests use natural days and expire with grace', () => {
+  const added = addInterest({
+    scope: 'short-term',
+    kind: 'topic',
+    value: 'coding agents',
+    days: 3,
+    runDate: '2026-12-23',
+    defaultTempDays: 3,
+  });
+  assert.equal(added.ok, true);
+  assert.equal(added.item.expiresOn, '2026-12-26');
+  assert.equal(listInterests('2026-12-24').shortTerm.active.length, 1);
+  assert.equal(listInterests('2026-12-27').shortTerm.expired.length, 1);
+
+  const expired = collectExpiredInterests('2026-12-27');
+  assert.equal(expired.expired.length, 1);
+  assert.equal(expired.expired[0].askedOn, '2026-12-27');
+  assert.equal(collectExpiredInterests('2026-12-30').forgotten.length, 0);
+  assert.equal(collectExpiredInterests('2026-12-31').forgotten.length, 1);
+});
+
+test('temporary projects can be promoted and long-term excludes are supported', () => {
+  addInterest({ scope: 'short-term', kind: 'project', value: 'owner/repo', runDate: '2026-12-23' });
+  addInterest({ scope: 'long-term', kind: 'exclude', value: 'crypto', runDate: '2026-12-23' });
+  const promoted = promoteInterest({ kind: 'project', value: 'owner/repo' });
+  assert.equal(promoted.ok, true);
+  assert.equal(promoted.promoted.kind, 'project');
+  const longTerm = loadLongTerm();
+  assert.ok(longTerm.projects.some((item) => item.repo === 'owner/repo'));
+  assert.ok(longTerm.excludes.includes('crypto'));
+  assert.equal(listInterests('2026-12-23').shortTerm.all.length, 0);
+});
+
+test('archives keep dedupe metadata and find duplicates by url or title', () => {
+  writeArchive({
+    date: '2026-12-22',
+    news: [{ title: 'A headline', url: 'https://example.com/a', source: 'example.com', summary: '一句话摘要' }],
+    projects: ['owner/repo'],
+  });
+  const archive = readArchive('2026-12-22');
+  assert.equal(archive.news.length, 1);
+  assert.equal(archive.projects[0], 'owner/repo');
+  assert.ok(findDuplicate({ kind: 'news', title: 'A headline', url: 'https://example.com/a' }, [archive]));
+  assert.ok(findDuplicate({ kind: 'news', title: 'A headline', url: 'https://other.example/b' }, [archive]));
+  assert.ok(findDuplicate({ kind: 'project', repo: 'owner/repo' }, [archive]));
+  assert.equal(findDuplicate({ kind: 'news', title: 'Different', url: 'https://other.example/c' }, [archive]), null);
+});
+
+test('web search dedupes within a batch and marks archived duplicates', async () => {
+  writeArchive({
+    date: '2026-12-22',
+    news: [{ title: 'Old story', url: 'https://example.com/old', source: 'example.com', summary: '旧闻' }],
+    projects: [],
+  });
+  const ctx = {
+    get(name) {
+      if (name !== 'web') return undefined;
+      return {
+        async search({ query }) {
+          if (query === 'fail') throw new Error('search down');
+          return {
+            sources: [
+              { url: 'https://example.com/old', title: 'Old story', snippet: 'old' },
+              { url: 'https://example.com/new?a=1&utm_source=x', title: 'New story', snippet: 'new' },
+            ],
+          };
+        },
+      };
+    },
+  };
+  const result = await searchNews(ctx, {
+    queries: ['ok', 'ok2', 'fail'],
+    perQuery: 5,
+    archives: recentArchives('2026-12-23', 1),
+  });
+  assert.equal(result.candidates.length, 2);
+  const old = result.candidates.find((item) => item.url.includes('/old'));
+  assert.ok(old.duplicateOf);
+  assert.equal(result.errors.length, 1);
+  assert.equal(result.errors[0].query, 'fail');
+});
+
+test('the tool flow configures, begins, searches, and finishes a digest', async () => {
+  const web = {
+    async search() {
+      return {
+        sources: [
+          {
+            url: 'https://example.com/test-news',
+            title: 'Test news',
+            snippet: 'A short test snippet',
+            publishedAt: '2026-12-22',
+          },
+        ],
+      };
+    },
+  };
+  const ctx = {
+    get(name) {
+      if (name === 'web') return web;
+      return undefined;
+    },
+  };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-test' } } };
+
+  const statusBefore = await definitions.ai_digest_status.execute({}, exec);
+  assert.equal(statusBefore.ok, true);
+  assert.equal(statusBefore.configured, false);
+
+  const configured = await definitions.ai_digest_configure.execute(
+    {
+      user: { about: 'agent operator' },
+      settings: {
+        newsMin: 1,
+        newsMax: 3,
+        maxChars: 1100,
+        maxBackfills: 1,
+        includeGithub: false,
+        schedule: { time: '23:59:00', timeZone: 'UTC' },
+      },
+      topics: [{ text: 'AI', weight: 2 }],
+    },
+    exec,
+  );
+  assert.equal(configured.ok, true);
+  assert.equal(configured.configured, true);
+  assert.equal(configured.targetSessionId, 'session-test');
+
+  const began = await definitions.ai_digest_begin.execute({}, exec);
+  assert.equal(began.ok, true);
+  assert.ok(began.guide.includes(began.reportDate));
+  assert.ok(!began.guide.includes('{{'));
+
+  const wrongSession = await definitions.ai_digest_begin.execute({}, {
+    agent: { session: { id: 'session-other' } },
+  });
+  assert.equal(wrongSession.ok, false);
+  assert.equal(wrongSession.code, 'WRONG_SESSION');
+
+  const searched = await definitions.ai_digest_search.execute(
+    { source: 'news', queries: ['test query'], perQuery: 5 },
+    exec,
+  );
+  assert.equal(searched.ok, true);
+  assert.equal(searched.candidates.length, 1);
+  const candidate = searched.candidates[0];
+
+  const report = [
+    `# ${searched.reportDate || began.reportDate} AI 日报`,
+    '',
+    '## 正文',
+    `1. ${candidate.title} — 一条测试事实（example.com，2026-12-22）`,
+    '',
+    '## AI 评价',
+    '1. 这是逐条 AI 评价。',
+  ].join('\n');
+
+  const finished = await definitions.ai_digest_finish.execute(
+    {
+      report,
+      news: [
+        {
+          title: candidate.title,
+          url: candidate.url,
+          source: candidate.source,
+          summary: '测试摘要',
+        },
+      ],
+      projects: [],
+    },
+    exec,
+  );
+  assert.equal(finished.ok, true, JSON.stringify(finished));
+  const archive = readArchive(began.reportDate);
+  assert.equal(archive.news.length, 1);
+  assert.equal(archive.news[0].summary, '测试摘要');
+  const state = loadState();
+  assert.equal(state.activeRun.finished, true);
+  assert.equal(state.lastFinished.reportChars, charLength(report));
+  assert.ok(fs.existsSync(pathsModule.archiveJsonPath(began.reportDate)));
+});
+
+test('finish rejects summaries longer than 20 characters', async () => {
+  const ctx = { get() { return undefined; } };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-test' } } };
+  await definitions.ai_digest_configure.execute(
+    {
+      settings: { includeGithub: false, newsMin: 1, newsMax: 2, schedule: { time: '23:59:00', timeZone: 'UTC' } },
+    },
+    exec,
+  );
+  const began = await definitions.ai_digest_begin.execute({}, exec);
+  const result = await definitions.ai_digest_finish.execute(
+    {
+      report: '# title',
+      news: [
+        {
+          title: 'T',
+          url: 'https://example.com/x',
+          source: 'example.com',
+          summary: '这是一个明显超过二十个字符上限的测试摘要呀',
+        },
+      ],
+      projects: [],
+    },
+    exec,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'INVALID_NEWS');
+  assert.ok(result.errors.some((item) => item.includes('max 20')));
+  assert.equal(loadState().activeRun.finished, false);
+  assert.equal(readArchive(began.reportDate), null);
+});
+
+
+test('the /digest command registers and can start setup and a manual run', async () => {
+  let definition = null;
+  const messages = [];
+  const agent = {
+    session: { id: 'session-cmd' },
+    async followup(message) {
+      messages.push(message);
+    },
+  };
+  const ctx = {
+    get(name) {
+      if (name === 'commands') {
+        return {
+          register(value) {
+            definition = value;
+            return () => {};
+          },
+        };
+      }
+      if (name === 'agents') return { get: (id) => (id === 'session-cmd' ? agent : null) };
+      return undefined;
+    },
+  };
+  assert.equal(commandsModule.registerCommands(ctx), true);
+  assert.equal(definition.name, 'digest');
+
+  const setup = await definition.handler({ agent, rawInput: ' setup' });
+  assert.equal(setup.kind, 'success');
+  assert.equal(loadProfile().settings.targetSessionId, 'session-cmd');
+  assert.equal(messages.length, 1);
+  assert.ok(messages[0].content[0].text.includes('AI 日报配置'));
+
+  const configured = applyConfigPatch(
+    loadProfile(),
+    { settings: { includeGithub: false, schedule: { time: '23:59:00', timeZone: 'UTC' } } },
+    { sessionId: 'session-cmd' },
+  );
+  saveProfile(configured.profile);
+
+  const run = await definition.handler({ agent, rawInput: ' run' });
+  assert.equal(run.kind, 'success');
+  assert.equal(messages.length, 2);
+  assert.ok(messages[1].content[0].text.includes('日报任务'));
+
+  const status = await definition.handler({ agent, rawInput: ' status' });
+  assert.equal(status.kind, 'success');
+  assert.match(status.text, /AI 日报/);
+  assert.match(status.text, /目标会话：session-cmd/);
+});

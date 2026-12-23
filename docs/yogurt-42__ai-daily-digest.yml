@@ -1,0 +1,7 @@
+url: https://github.com/yogurt-42/ai-daily-digest
+name: yogurt-42/ai-daily-digest
+category: workflow
+description:
+  en: Builds a daily digest from long-term and temporary interests. It searches news and GitHub projects, dedupes and backfills within a configurable limit, keeps the facts neutral, evaluates each item in the current agent's persona, and delivers the report to a chosen conversation.
+  zh: 按长期与临时倾向生成每日摘要：搜索新闻与 GitHub 项目，自动去重并在上限内补抓，正文保持中性事实，逐条评价沿用当前 Agent 的人设，最后投递到指定对话。
+icon: https://raw.githubusercontent.com/yogurt-42/ai-daily-digest/main/assets/icon-180.png

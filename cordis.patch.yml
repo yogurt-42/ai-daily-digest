@@ -1,0 +1,7 @@
+# dsh-ai-daily-digest bundle patch.
+#
+# Install with the DSH plugin manager or:
+#   dsh plugin --profile <profile> add <this-package>
+- insert:
+    - id: dsh-ai-daily-digest
+      name: dsh-ai-daily-digest
