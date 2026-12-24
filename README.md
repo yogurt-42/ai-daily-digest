@@ -6,7 +6,7 @@
 
 DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
 
-> **当前状态**：`0.1.0` 开发版。可通过 GitHub 安装；npm 包和插件市场收录待补。
+> **当前状态**：`0.1.0` 已发布。可通过 npm 或 GitHub 安装；插件市场收录待补。
 
 ## 截图
 
@@ -53,8 +53,15 @@ DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
 
 ### 安装插件
 
+从 npm 安装：
+
 ```sh
-# 当前通过 GitHub 安装
+dsh plugin --profile web add dsh-ai-daily-digest
+```
+
+也可以直接从 GitHub 安装：
+
+```sh
 dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 ```
 
