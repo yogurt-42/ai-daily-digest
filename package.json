@@ -50,6 +50,7 @@
     "scripts",
     "docs",
     "assets",
+    "screenshots.json",
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
