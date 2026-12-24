@@ -1,0 +1,1510 @@
+window.__ModuleLoader__.load({
+  id: "dsh-ai-daily-digest",
+  factory: (require) => {
+    var module = { exports: {} };
+    var exports = module.exports;
+    Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+
+    const React = require("react");
+    const h = React.createElement;
+    const { useEffect, useRef, useState } = React;
+
+    const name = "dsh-ai-daily-digest";
+    const NS = "ai-digest";
+    const PANEL_ID = "ai-digest";
+    const inject = ["slots", "locale"];
+    const HISTORY_PAGE = 12;
+
+    const zh = {
+      nav: "AI 日报",
+      title: "AI 日报",
+      subtitle: "只读预览 · 本地数据",
+      readonly: "只读",
+      refresh: "刷新",
+      refreshing: "刷新中",
+      loading: "正在读取本机日报数据…",
+      loadError: "读取日报数据失败",
+      retry: "重试",
+      notConfigured: "日报尚未配置，请先在目标会话运行 /digest setup。",
+      emptyReports: "还没有生成过日报。",
+      nextRun: "下次触发",
+      latestReport: "最近日报",
+      articles: "正文",
+      projects: "项目",
+      chars: "字数",
+      status: "状态",
+      statusNormal: "正常",
+      statusRunning: "生成中",
+      statusError: "有错误",
+      statusIdle: "待命",
+      off: "已关闭",
+      today: "今天",
+      tomorrow: "明天",
+      unitArticles: "条",
+      unitProjects: "个",
+      unitChars: "字",
+      target: "目标",
+      tracked: "关注",
+      generatedAt: "生成于",
+      previousAutoRun: "上次自动运行",
+      lastError: "最近错误",
+      latestReportTitle: "最近一期",
+      historyReportTitle: "历史日报",
+      preferences: "偏好与设置",
+      longTermTopics: "长期主题",
+      temporaryTopics: "临时主题",
+      expiredTemporaryTopics: "已到期",
+      excludes: "排除",
+      trackedProjects: "关注项目",
+      voice: "评价口吻",
+      inheritVoice: "继承目标会话人设",
+      customVoice: "自定义",
+      settings: "运行设置",
+      settingsSchedule: "每日",
+      settingsCounts: "正文",
+      settingsBackfills: "补抓",
+      settingsDedupe: "去重",
+      days: "天",
+      times: "次",
+      noTopics: "暂无",
+      noTemp: "暂无临时倾向",
+      noExcludes: "暂无排除",
+      noProjects: "暂无关注项目",
+      maxChars: "上限",
+      weight: "权重",
+      history: "历史日报",
+      historyHint: "点击切换查看",
+      viewing: "查看中",
+      footer: "数据来自本机 DSH profile，只读；不触发抓取或生成。",
+      noReports: "还没有历史日报。",
+      pickDate: "选择日期",
+      latestShortcut: "最新",
+      legendAvailable: "有日报",
+      legendUnavailable: "无日报",
+      calendarPrev: "上个月",
+      calendarNext: "下个月",
+      showMore: "显示更多",
+      reportLoading: "正在载入这篇日报…",
+      reportError: "读取失败",
+      reportUnit: "篇",
+    };
+    const en = {
+      nav: "AI Digest",
+      title: "AI Digest",
+      subtitle: "Read-only preview · local data",
+      readonly: "Read-only",
+      refresh: "Refresh",
+      refreshing: "Refreshing",
+      loading: "Loading local digest data…",
+      loadError: "Could not read digest data",
+      retry: "Retry",
+      notConfigured: "The digest is not configured yet. Run /digest setup in the target session.",
+      emptyReports: "No digest has been generated yet.",
+      nextRun: "Next run",
+      latestReport: "Latest",
+      articles: "Articles",
+      projects: "Projects",
+      chars: "Characters",
+      status: "Status",
+      statusNormal: "OK",
+      statusRunning: "Running",
+      statusError: "Error",
+      statusIdle: "Idle",
+      off: "Off",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      unitArticles: "items",
+      unitProjects: "projects",
+      unitChars: "chars",
+      target: "Target",
+      tracked: "tracked",
+      generatedAt: "Generated",
+      previousAutoRun: "Last auto run",
+      lastError: "Last error",
+      latestReportTitle: "Latest report",
+      historyReportTitle: "History report",
+      preferences: "Preferences & settings",
+      longTermTopics: "Long-term topics",
+      temporaryTopics: "Temporary topics",
+      expiredTemporaryTopics: "Expired",
+      excludes: "Excluded",
+      trackedProjects: "Tracked projects",
+      voice: "Evaluation voice",
+      inheritVoice: "Inherit target session persona",
+      customVoice: "Custom",
+      settings: "Run settings",
+      settingsSchedule: "Daily",
+      settingsCounts: "Articles",
+      settingsBackfills: "Backfills",
+      settingsDedupe: "Dedupe",
+      days: "days",
+      times: "times",
+      noTopics: "None",
+      noTemp: "No temporary interests",
+      noExcludes: "Nothing excluded",
+      noProjects: "No tracked projects",
+      maxChars: "Max",
+      weight: "Weight",
+      history: "History",
+      historyHint: "Click to switch report",
+      viewing: "Viewing",
+      footer: "Read from the local DSH profile. Read-only; no fetching or generation is triggered.",
+      noReports: "No history yet.",
+      pickDate: "Pick date",
+      latestShortcut: "Latest",
+      legendAvailable: "Has report",
+      legendUnavailable: "No report",
+      calendarPrev: "Previous month",
+      calendarNext: "Next month",
+      showMore: "Show more",
+      reportLoading: "Loading this report…",
+      reportError: "Could not load this report",
+      reportUnit: "reports",
+    };
+
+    const CSS = `
+      .aid-page {
+        height: 100%;
+        overflow: auto;
+        box-sizing: border-box;
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .aid-content {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px clamp(24px, 4vw, 48px) 48px;
+      }
+      .aid-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .aid-title-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .aid-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        color: var(--dsw-alias-label-primary);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 28px;
+      }
+      .aid-subtitle {
+        margin: 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .aid-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 999px;
+        color: var(--dsw-alias-label-secondary);
+        background: var(--dsw-alias-bg-layer-1, rgba(255, 255, 255, 0.03));
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 12px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.14));
+        border-radius: 999px;
+        color: var(--dsw-alias-label-secondary);
+        background: transparent;
+        font: inherit;
+        font-size: 12px;
+        line-height: 20px;
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+      }
+      .aid-button:hover:not(:disabled) {
+        color: var(--dsw-alias-label-primary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+      }
+      .aid-button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .aid-button:focus-visible,
+      .aid-history-card:focus-visible {
+        outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4c8dff));
+        outline-offset: 2px;
+      }
+      .aid-alert {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        overflow-wrap: anywhere;
+        border: 0.5px solid var(--dsw-alias-state-error-primary, #e06c75);
+        border-radius: 12px;
+        color: var(--dsw-alias-state-error-primary, #e06c75);
+        background: rgba(224, 108, 117, 0.08);
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .aid-card {
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 18px 20px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #191919);
+      }
+      .aid-kpi {
+        padding: 16px 18px;
+      }
+      .aid-kpi-label {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-kpi-value {
+        margin-top: 6px;
+        overflow: hidden;
+        color: var(--dsw-alias-label-primary);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 26px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .aid-kpi-hint {
+        margin-top: 4px;
+        overflow: hidden;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .aid-main-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr);
+        align-items: start;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .aid-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .aid-card-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0;
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .aid-card-title svg {
+        flex: none;
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .aid-card-meta {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+        white-space: nowrap;
+      }
+      .aid-report {
+        overflow-wrap: anywhere;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 13px;
+        line-height: 22px;
+      }
+      .aid-report-title {
+        margin: 0 0 14px;
+        color: var(--dsw-alias-label-primary);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 24px;
+      }
+      .aid-report-section {
+        margin: 18px 0 8px;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+      }
+      .aid-report-p {
+        margin: 0 0 8px;
+      }
+      .aid-report-p strong {
+        color: var(--dsw-alias-label-primary);
+        font-weight: 600;
+      }
+      .aid-report-gap {
+        height: 4px;
+      }
+      .aid-section-label {
+        margin: 16px 0 8px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-section-label.aid-first {
+        margin-top: 0;
+      }
+      .aid-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .aid-chip {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        padding: 4px 9px;
+        overflow-wrap: anywhere;
+        border-radius: 999px;
+        color: var(--dsw-alias-label-secondary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .aid-chip-expired {
+        opacity: 0.7;
+      }
+      .aid-muted {
+        margin: 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-divider {
+        height: 0.5px;
+        margin: 16px 0;
+        background: var(--dsw-alias-border-l4, rgba(255, 255, 255, 0.08));
+      }
+      .aid-history-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .aid-history-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 14px 16px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 12px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s;
+      }
+      .aid-history-card:hover {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-history-card[aria-pressed="true"] {
+        border-color: var(--dsw-alias-state-business-primary, #4c8dff);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05));
+      }
+      .aid-history-date {
+        color: var(--dsw-alias-label-primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 22px;
+      }
+      .aid-history-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-history-selected {
+        color: var(--dsw-alias-state-business-primary, #4c8dff);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-history {
+        margin-bottom: 12px;
+      }
+      .aid-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 260px;
+        padding: 24px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: var(--dsw-radius-lg, 12px);
+        color: var(--dsw-alias-label-tertiary);
+        background: var(--dsw-alias-bg-layer-1, #191919);
+        font-size: 13px;
+        line-height: 22px;
+        text-align: center;
+      }
+      .aid-state-title {
+        margin: 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 22px;
+      }
+      .aid-footer {
+        margin-top: 18px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 18px;
+      }
+      .aid-history-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .aid-datepicker {
+        position: relative;
+      }
+      .aid-date-range {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        box-sizing: border-box;
+        padding: 0 10px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 8px;
+        color: var(--dsw-alias-label-primary);
+        background: transparent;
+        font: inherit;
+        font-size: 12px;
+        line-height: 30px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .aid-date-range:hover {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-date-range-caret {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 1;
+      }
+      .aid-date-shortcut {
+        height: 32px;
+        box-sizing: border-box;
+        padding: 0 11px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 8px;
+        color: var(--dsw-alias-label-secondary);
+        background: transparent;
+        font: inherit;
+        font-size: 12px;
+        line-height: 30px;
+        cursor: pointer;
+      }
+      .aid-date-shortcut:hover {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-datepicker-popover {
+        position: absolute;
+        top: 40px;
+        left: 0;
+        z-index: 30;
+        width: 288px;
+        box-sizing: border-box;
+        padding: 14px 14px 0;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.16));
+        border-radius: 12px;
+        background: var(--dsw-alias-bg-layer-2, #232323);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+      .aid-cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .aid-cal-title {
+        color: var(--dsw-alias-label-primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 24px;
+      }
+      .aid-cal-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        color: var(--dsw-alias-label-secondary);
+        background: transparent;
+        font: inherit;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .aid-cal-nav:hover {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-cal-weekdays,
+      .aid-cal-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+      }
+      .aid-cal-weekday {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 24px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 1;
+      }
+      .aid-cal-day,
+      .aid-cal-empty {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 32px;
+        box-sizing: border-box;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 12px;
+        line-height: 1;
+      }
+      .aid-cal-day {
+        padding: 0;
+        color: var(--dsw-alias-label-primary);
+        background: transparent;
+        cursor: pointer;
+      }
+      .aid-cal-day:hover:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-cal-day.has-report {
+        color: var(--dsw-alias-state-success-primary, #22c55e);
+      }
+      .aid-cal-day:disabled {
+        color: var(--dsw-alias-label-tertiary);
+        opacity: 0.45;
+        cursor: default;
+      }
+      .aid-cal-day.is-selected {
+        border-color: var(--dsw-alias-state-success-primary, #22c55e);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05));
+        font-weight: 600;
+      }
+      .aid-cal-day.is-today {
+        font-weight: 600;
+      }
+      .aid-cal-footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 12px;
+        padding: 10px 0 12px;
+        border-top: 0.5px solid var(--dsw-alias-border-l4, rgba(255, 255, 255, 0.08));
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .aid-cal-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .aid-cal-legend-dot {
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .aid-cal-legend-dot.is-available {
+        background: var(--dsw-alias-state-success-primary, #22c55e);
+      }
+      .aid-cal-legend-dot.is-unavailable {
+        background: var(--dsw-alias-label-tertiary);
+      }
+      .aid-date-range:focus-visible,
+      .aid-date-shortcut:focus-visible,
+      .aid-cal-nav:focus-visible,
+      .aid-cal-day:focus-visible {
+        outline: 1px solid var(--dsw-alias-state-business-primary, #4c8dff);
+        outline-offset: 1px;
+      }
+      .aid-history-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+        max-height: 260px;
+        overflow: auto;
+        padding-right: 2px;
+      }
+      .aid-link-button {
+        padding: 0;
+        border: 0;
+        color: var(--dsw-alias-state-business-primary, #4c8dff);
+        background: transparent;
+        font: inherit;
+        font-size: 12px;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      .aid-link-button:hover {
+        text-decoration: underline;
+      }
+      .aid-history-more {
+        margin-top: 10px;
+      }
+      .aid-report-loading {
+        padding: 8px 0;
+      }
+      .aid-report-error {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      @media (max-width: 980px) {
+        .aid-main-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .aid-content {
+          padding: 22px 18px 36px;
+        }
+        .aid-header {
+          flex-direction: column;
+        }
+        .aid-kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    `;
+
+    function installStyles() {
+      if (typeof document === "undefined" || !document.head) return () => {};
+      const style = document.createElement("style");
+      style.setAttribute("data-plugin", "dsh-ai-daily-digest");
+      style.textContent = CSS;
+      document.head.appendChild(style);
+      return () => {
+        if (style.parentNode === document.head) document.head.removeChild(style);
+      };
+    }
+
+    function formatNumber(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toLocaleString() : "—";
+    }
+
+    function formatDateTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function pad2(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function dateKeyOf(date) {
+      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+    }
+
+    function monthDisplay(year, month) {
+      return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "long" }).format(
+        new Date(year, month - 1, 1),
+      );
+    }
+
+    const WEEKDAYS = Array.from({ length: 7 }, (_, index) =>
+      new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(new Date(2024, 0, 7 + index)),
+    );
+
+    function textOf(item) {
+      if (typeof item === "string") return item;
+      if (!item || typeof item !== "object") return "";
+      for (const key of ["text", "title", "name", "value", "repo", "project"]) {
+        if (typeof item[key] === "string" && item[key].trim()) return item[key];
+      }
+      return "";
+    }
+
+    function inlineText(value) {
+      return String(value ?? "")
+        .split(/(\*\*[^*]+\*\*)/g)
+        .map((part, index) => {
+          if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            return h("strong", { key: index }, part.slice(2, -2));
+          }
+          return part;
+        });
+    }
+
+    function renderReportLines(text) {
+      return String(text ?? "")
+        .split(/\r?\n/)
+        .map((line, index) => {
+          const trimmed = line.trim();
+          if (!trimmed) return h("div", { key: index, className: "aid-report-gap" });
+          if (trimmed.startsWith("# ")) {
+            return h("h2", { key: index, className: "aid-report-title" }, inlineText(trimmed.slice(2)));
+          }
+          if (trimmed.startsWith("## ")) {
+            return h("h3", { key: index, className: "aid-report-section" }, inlineText(trimmed.slice(3)));
+          }
+          if (trimmed.startsWith("### ")) {
+            return h("h3", { key: index, className: "aid-report-section" }, inlineText(trimmed.slice(4)));
+          }
+          return h("p", { key: index, className: "aid-report-p" }, inlineText(trimmed));
+        });
+    }
+
+    function DigestIcon({ size = 16 }) {
+      return h(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 24 24",
+          fill: "none",
+          "aria-hidden": "true",
+          focusable: "false",
+        },
+        h("rect", {
+          x: 3,
+          y: 5,
+          width: 14,
+          height: 15,
+          rx: 2.5,
+          stroke: "currentColor",
+          strokeWidth: 1.7,
+        }),
+        h("path", {
+          d: "M6.5 9.5h7M6.5 13h7M6.5 16.5h4.5",
+          stroke: "currentColor",
+          strokeWidth: 1.7,
+          strokeLinecap: "round",
+        }),
+        h("path", {
+          d: "M19 2.75l1.25 2.9L23.15 6.9l-2.9 1.25L19 11.05l-1.25-2.9L14.85 6.9l2.9-1.25L19 2.75Z",
+          fill: "currentColor",
+        }),
+      );
+    }
+
+    function apply(ctx) {
+      ctx.effect(() => ctx.locale.register(NS, { zh, en }), "ai-digest: dictionaries");
+      ctx.effect(() => installStyles(), "ai-digest: page styles");
+      const t = ctx.locale.bind(NS);
+
+      function DigestPage() {
+        const [state, setState] = useState({ loading: true, error: "", data: null });
+        const [selectedDate, setSelectedDate] = useState(null);
+        const [calendarOpen, setCalendarOpen] = useState(false);
+        const [calendarMonth, setCalendarMonth] = useState(() => dateKeyOf(new Date()).slice(0, 7));
+        const [historyVisible, setHistoryVisible] = useState(HISTORY_PAGE);
+        const [reportBodies, setReportBodies] = useState({});
+        const [reportLoadingDate, setReportLoadingDate] = useState(null);
+        const [reportError, setReportError] = useState({ date: "", message: "" });
+        const datePickerRef = useRef(null);
+
+        async function load() {
+          setState((prev) => ({ ...prev, loading: true, error: "" }));
+          try {
+            const response = await fetch("api/ai-daily-digest/overview", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: "{}",
+            });
+            let body = null;
+            try {
+              body = await response.json();
+            } catch {
+              body = null;
+            }
+            if (!response.ok || !body || body.ok !== true) {
+              throw new Error(body?.error?.message || `HTTP ${response.status}`);
+            }
+            const value = body.value;
+            const first = Array.isArray(value.reports) ? value.reports[0] : null;
+            setSelectedDate(null);
+            setCalendarOpen(false);
+            setHistoryVisible(HISTORY_PAGE);
+            setReportBodies(first?.report ? { [first.date]: first.report } : {});
+            setReportLoadingDate(null);
+            setReportError({ date: "", message: "" });
+            setState({ loading: false, error: "", data: value });
+          } catch (err) {
+            setState((prev) => ({
+              ...prev,
+              loading: false,
+              error: String(err?.message ?? err),
+            }));
+          }
+        }
+
+        async function loadReport(date) {
+          if (!date || reportBodies[date] !== undefined || reportLoadingDate === date) return;
+          setReportLoadingDate(date);
+          setReportError({ date: "", message: "" });
+          try {
+            const response = await fetch("api/ai-daily-digest/report", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ date }),
+            });
+            let body = null;
+            try {
+              body = await response.json();
+            } catch {
+              body = null;
+            }
+            if (!response.ok || !body || body.ok !== true) {
+              throw new Error(body?.error?.message || "HTTP " + response.status);
+            }
+            setReportBodies((prev) => ({ ...prev, [date]: body.value.report }));
+          } catch (err) {
+            setReportError({ date, message: String(err?.message ?? err) });
+          } finally {
+            setReportLoadingDate((prev) => (prev === date ? null : prev));
+          }
+        }
+
+        function selectReport(date) {
+          setSelectedDate(date);
+          if (reportBodies[date] === undefined) loadReport(date);
+        }
+
+        useEffect(() => {
+          load();
+        }, []);
+
+        useEffect(() => {
+          if (!calendarOpen) return undefined;
+          function closeOnOutsideClick(event) {
+            if (
+              datePickerRef.current &&
+              event.target instanceof Node &&
+              !datePickerRef.current.contains(event.target)
+            ) {
+              setCalendarOpen(false);
+            }
+          }
+          function closeOnEscape(event) {
+            if (event.key === "Escape") setCalendarOpen(false);
+          }
+          window.addEventListener("mousedown", closeOnOutsideClick);
+          window.addEventListener("keydown", closeOnEscape);
+          return () => {
+            window.removeEventListener("mousedown", closeOnOutsideClick);
+            window.removeEventListener("keydown", closeOnEscape);
+          };
+        }, [calendarOpen]);
+
+        const data = state.data;
+        const reports = Array.isArray(data?.reports) ? data.reports : [];
+        const latest = reports[0] || null;
+        const selected = reports.find((report) => report.date === selectedDate) || latest;
+        const selectedBody = selected ? reportBodies[selected.date] : undefined;
+        const selectedReportLoading = selected ? reportLoadingDate === selected.date : false;
+        const selectedReportError =
+          selected && reportError.date === selected.date ? reportError.message : "";
+        const todayKey = dateKeyOf(new Date());
+        const reportDateSet = new Set(reports.map((report) => report.date));
+
+        function toggleCalendar() {
+          if (calendarOpen) {
+            setCalendarOpen(false);
+            return;
+          }
+          const anchor = (selected && selected.date) || todayKey;
+          setCalendarMonth(anchor.slice(0, 7));
+          setCalendarOpen(true);
+        }
+
+        function shiftCalendarMonth(delta) {
+          const [year, month] = calendarMonth.split("-").map(Number);
+          const next = new Date(year, month - 1 + delta, 1);
+          setCalendarMonth(`${next.getFullYear()}-${pad2(next.getMonth() + 1)}`);
+        }
+
+        function chooseDay(key) {
+          if (!reportDateSet.has(key)) return;
+          selectReport(key);
+          setCalendarOpen(false);
+        }
+
+        function chooseLatest() {
+          if (!latest) return;
+          selectReport(latest.date);
+          setCalendarOpen(false);
+        }
+
+        const interests = data?.interests || {};
+        const longTerm = interests.longTerm || {};
+        const temporary = interests.temporary || {};
+        const activeTemp = Array.isArray(temporary.active) ? temporary.active : [];
+        const expiredTemp = Array.isArray(temporary.expired) ? temporary.expired : [];
+        const longTermProjects = Array.isArray(longTerm.projects) ? longTerm.projects : [];
+        const excludes = Array.isArray(longTerm.excludes) ? longTerm.excludes : [];
+        const longTermTopics = Array.isArray(longTerm.topics) ? longTerm.topics : [];
+        const nextRun = data?.runtime?.nextRun || null;
+        const runtime = data?.runtime || {};
+        const settings = data?.settings || {};
+        const scheduled = settings.schedule || {};
+        const statusKey = runtime.running
+          ? "statusRunning"
+          : runtime.lastAutoRunError
+            ? "statusError"
+            : runtime.lastFinished
+              ? "statusNormal"
+              : "statusIdle";
+
+        function chipList(items, emptyKey, expired = false) {
+          const list = Array.isArray(items) ? items.filter(Boolean) : [];
+          if (!list.length) return h("p", { className: "aid-muted" }, t(emptyKey));
+          return h(
+            "div",
+            { className: "aid-chips" },
+            list.map((item, index) => {
+              const text = textOf(item);
+              if (!text) return null;
+              const weight =
+                item && typeof item === "object" && Number.isFinite(Number(item.weight))
+                  ? Number(item.weight)
+                  : null;
+              return h(
+                "span",
+                {
+                  key: `${index}-${text}`,
+                  className: expired ? "aid-chip aid-chip-expired" : "aid-chip",
+                  title: weight ? `${t("weight")} ${weight}` : undefined,
+                },
+                text,
+              );
+            }),
+          );
+        }
+
+        const header = h(
+          "div",
+          { className: "aid-header" },
+          h(
+            "div",
+            { className: "aid-title-wrap" },
+            h(
+              "h1",
+              { className: "aid-title" },
+              h(DigestIcon, { size: 20 }),
+              t("title"),
+            ),
+          ),
+          h(
+            "div",
+            { className: "aid-header-actions" },
+            h(
+              "button",
+              {
+                type: "button",
+                className: "aid-button",
+                onClick: load,
+                disabled: state.loading,
+              },
+              state.loading ? t("refreshing") : t("refresh"),
+            ),
+          ),
+        );
+
+        let body;
+        if (!data && state.loading) {
+          body = h("div", { className: "aid-state" }, h("p", { className: "aid-state-title" }, t("loading")));
+        } else if (!data && state.error) {
+          body = h(
+            "div",
+            { className: "aid-state" },
+            h("p", { className: "aid-state-title" }, t("loadError")),
+            h("p", { className: "aid-muted" }, state.error),
+            h("button", { type: "button", className: "aid-button", onClick: load }, t("retry")),
+          );
+        } else if (!data) {
+          body = h("div", { className: "aid-state" }, h("p", { className: "aid-state-title" }, t("emptyReports")));
+        } else if (!data.configured) {
+          body = h(
+            "div",
+            { className: "aid-state" },
+            h("p", { className: "aid-state-title" }, t("notConfigured")),
+          );
+        } else {
+          const tracked = longTermProjects.length;
+          const settingsChips = [
+            `${t("settingsSchedule")} ${scheduled.enabled ? String(scheduled.time || "").slice(0, 5) : t("off")}`,
+            `${t("settingsCounts")} ${settings.newsMin}–${settings.newsMax}`,
+            `${t("settingsBackfills")} ${settings.maxBackfills} ${t("times")}`,
+            `${t("settingsDedupe")} ${settings.dedupeDays} ${t("days")}`,
+          ];
+          const voiceText =
+            settings.evaluationVoice?.mode === "custom"
+              ? settings.evaluationVoice.text
+                ? `${t("customVoice")} · ${settings.evaluationVoice.text}`
+                : t("customVoice")
+              : t("inheritVoice");
+
+          const kpis = [
+            {
+              key: "nextRun",
+              label: t("nextRun"),
+              value: nextRun ? nextRun.time : t("off"),
+              hint: nextRun
+                ? `${nextRun.dayOffset === 0 ? t("today") : t("tomorrow")} · ${nextRun.timeZone}`
+                : "",
+            },
+            {
+              key: "latest",
+              label: t("latestReport"),
+              value: latest ? latest.date : "—",
+              hint: latest?.generatedAt
+                ? `${t("generatedAt")} ${formatDateTime(latest.generatedAt)}`
+                : t("emptyReports"),
+            },
+            {
+              key: "articles",
+              label: t("articles"),
+              value: `${latest && latest.newsCount !== null && latest.newsCount !== undefined ? latest.newsCount : "—"} ${t("unitArticles")}`,
+              hint: `${t("target")} ${settings.newsMin}–${settings.newsMax} ${t("unitArticles")}`,
+            },
+            {
+              key: "projects",
+              label: t("projects"),
+              value: `${latest && latest.projectCount !== null && latest.projectCount !== undefined ? latest.projectCount : "—"} ${t("unitProjects")}`,
+              hint: `${t("tracked")} ${tracked} ${t("unitProjects")}`,
+            },
+            {
+              key: "chars",
+              label: t("chars"),
+              value: latest ? formatNumber(latest.chars) : "—",
+              hint: `${t("maxChars")} ${formatNumber(settings.maxChars)}`,
+            },
+            {
+              key: "status",
+              label: t("status"),
+              value: t(statusKey),
+              hint: runtime.lastAutoRunDate
+                ? `${t("previousAutoRun")} ${runtime.lastAutoRunDate}`
+                : "",
+            },
+          ];
+
+          const alerts = [];
+          if (state.error) {
+            alerts.push(
+              h("div", { key: "refresh-error", className: "aid-alert" }, `${t("loadError")}：${state.error}`),
+            );
+          }
+          if (runtime.lastAutoRunError) {
+            alerts.push(
+              h(
+                "div",
+                { key: "run-error", className: "aid-alert" },
+                `${t("lastError")}：${runtime.lastAutoRunError}`,
+              ),
+            );
+          }
+
+          const reportCard = h(
+            "div",
+            { className: "aid-card" },
+            h(
+              "div",
+              { className: "aid-card-head" },
+              h(
+                "h2",
+                { className: "aid-card-title" },
+                h(DigestIcon, { size: 16 }),
+                !latest || (selected && selected.date === latest.date)
+                  ? t("latestReportTitle")
+                  : t("historyReportTitle"),
+              ),
+              h("span", { className: "aid-card-meta" }, selected ? selected.date : ""),
+            ),
+            selectedBody !== undefined
+              ? h("div", { className: "aid-report" }, renderReportLines(selectedBody))
+              : selected
+                ? selectedReportLoading
+                  ? h("p", { className: "aid-muted aid-report-loading" }, t("reportLoading"))
+                  : selectedReportError
+                    ? h(
+                        "div",
+                        { className: "aid-report-error" },
+                        h("p", { className: "aid-muted" }, `${t("reportError")}：${selectedReportError}`),
+                        h(
+                          "button",
+                          {
+                            type: "button",
+                            className: "aid-button",
+                            onClick: () => loadReport(selected.date),
+                          },
+                          t("retry"),
+                        ),
+                      )
+                    : h("p", { className: "aid-muted aid-report-loading" }, t("reportLoading"))
+                : h("p", { className: "aid-muted" }, t("emptyReports")),
+          );
+
+          const preferenceSections = [
+            h("div", { key: "topics" },
+              h("p", { className: "aid-section-label aid-first" }, t("longTermTopics")),
+              chipList(longTermTopics, "noTopics"),
+            ),
+            h("div", { key: "temp" },
+              h("p", { className: "aid-section-label" }, t("temporaryTopics")),
+              chipList(activeTemp, "noTemp"),
+              expiredTemp.length
+                ? h(
+                    "div",
+                    { className: "aid-chips", style: { marginTop: "6px" } },
+                    h("span", { className: "aid-muted" }, `${t("expiredTemporaryTopics")}：`),
+                    chipList(expiredTemp, "noTemp", true),
+                  )
+                : null,
+            ),
+            h("div", { key: "projects" },
+              h("p", { className: "aid-section-label" }, t("trackedProjects")),
+              chipList(longTermProjects, "noProjects"),
+            ),
+            excludes.length
+              ? h("div", { key: "excludes" },
+                  h("p", { className: "aid-section-label" }, t("excludes")),
+                  chipList(excludes, "noExcludes"),
+                )
+              : null,
+            h("div", { key: "voice" },
+              h("p", { className: "aid-section-label" }, t("voice")),
+              h("p", { className: "aid-muted" }, voiceText),
+            ),
+            h("div", { key: "divider", className: "aid-divider" }),
+            h("div", { key: "settings" },
+              h("p", { className: "aid-section-label aid-first" }, t("settings")),
+              h(
+                "div",
+                { className: "aid-chips" },
+                settingsChips.map((label, index) =>
+                  h("span", { key: `${index}-${label}`, className: "aid-chip" }, label),
+                ),
+              ),
+            ),
+          ];
+
+          const preferenceCard = h(
+            "div",
+            { className: "aid-card" },
+            h("div", { className: "aid-card-head" },
+              h("h2", { className: "aid-card-title" }, t("preferences")),
+            ),
+            preferenceSections,
+          );
+
+          const [calYear, calMonth] = calendarMonth.split("-").map(Number);
+          const calFirstWeekday = new Date(calYear, calMonth - 1, 1).getDay();
+          const calDayCount = new Date(calYear, calMonth, 0).getDate();
+          const calendarCells = [
+            ...Array.from({ length: calFirstWeekday }, () => null),
+            ...Array.from(
+              { length: calDayCount },
+              (_, index) => `${calYear}-${pad2(calMonth)}-${pad2(index + 1)}`,
+            ),
+          ];
+          while (calendarCells.length % 7 !== 0) calendarCells.push(null);
+          const calendarTitle = monthDisplay(calYear, calMonth);
+          const visibleReports = reports.slice(0, historyVisible);
+          const historyCards = visibleReports.map((report) =>
+            h(
+              "button",
+              {
+                key: report.date,
+                type: "button",
+                className: "aid-history-card",
+                "aria-pressed": selected && report.date === selected.date,
+                onClick: () => selectReport(report.date),
+              },
+              h("span", { className: "aid-history-date" }, report.date),
+              h(
+                "span",
+                { className: "aid-history-meta" },
+                `${report.newsCount ?? "—"} ${t("unitArticles")} · ${report.projectCount ?? "—"} ${t("unitProjects")} · ${formatNumber(report.chars)} ${t("unitChars")}`,
+              ),
+              selected && report.date === selected.date
+                ? h("span", { className: "aid-history-selected" }, t("viewing"))
+                : null,
+            ),
+          );
+
+          const historyCard = h(
+            "div",
+            { className: "aid-card" },
+            h(
+              "div",
+              { className: "aid-card-head" },
+              h("h2", { className: "aid-card-title" }, t("history")),
+              h("span", { className: "aid-card-meta" }, `${reports.length} ${t("reportUnit")}`),
+            ),
+            reports.length
+              ? h(
+                  "div",
+                  { className: "aid-history-toolbar" },
+                  h(
+                    "div",
+                    { className: "aid-datepicker", ref: datePickerRef },
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        className: "aid-date-range",
+                        "aria-haspopup": "dialog",
+                        "aria-expanded": calendarOpen,
+                        "aria-label": selected ? `${t("pickDate")} ${selected.date}` : t("pickDate"),
+                        onClick: toggleCalendar,
+                      },
+                      selected ? selected.date : t("pickDate"),
+                      h("span", { className: "aid-date-range-caret", "aria-hidden": "true" }, "▾"),
+                    ),
+                    calendarOpen
+                      ? h(
+                          "div",
+                          {
+                            className: "aid-datepicker-popover",
+                            role: "dialog",
+                            "aria-label": t("pickDate"),
+                          },
+                          h(
+                            "div",
+                            { className: "aid-cal-head" },
+                            h(
+                              "button",
+                              {
+                                type: "button",
+                                className: "aid-cal-nav",
+                                "aria-label": t("calendarPrev"),
+                                onClick: () => shiftCalendarMonth(-1),
+                              },
+                              "‹",
+                            ),
+                            h("span", { className: "aid-cal-title" }, calendarTitle),
+                            h(
+                              "button",
+                              {
+                                type: "button",
+                                className: "aid-cal-nav",
+                                "aria-label": t("calendarNext"),
+                                onClick: () => shiftCalendarMonth(1),
+                              },
+                              "›",
+                            ),
+                          ),
+                          h(
+                            "div",
+                            { className: "aid-cal-weekdays" },
+                            WEEKDAYS.map((label, index) =>
+                              h(
+                                "span",
+                                { key: `weekday-${index}`, className: "aid-cal-weekday" },
+                                label,
+                              ),
+                            ),
+                          ),
+                          h(
+                            "div",
+                            { className: "aid-cal-days" },
+                            calendarCells.map((key, index) => {
+                              if (!key) {
+                                return h("span", {
+                                  key: `empty-${index}`,
+                                  className: "aid-cal-empty",
+                                });
+                              }
+                              const hasReport = reportDateSet.has(key);
+                              const isSelected = Boolean(selected && selected.date === key);
+                              const classes = ["aid-cal-day"];
+                              if (isSelected) classes.push("is-selected");
+                              if (key === todayKey) classes.push("is-today");
+                              if (hasReport) classes.push("has-report");
+                              return h(
+                                "button",
+                                {
+                                  key,
+                                  type: "button",
+                                  className: classes.join(" "),
+                                  disabled: !hasReport || key > todayKey,
+                                  "aria-label": key,
+                                  "aria-pressed": isSelected,
+                                  onClick: () => chooseDay(key),
+                                },
+                                String(Number(key.slice(-2))),
+                              );
+                            }),
+                          ),
+                          h(
+                            "div",
+                            { className: "aid-cal-footer" },
+                            h(
+                              "span",
+                              { className: "aid-cal-legend" },
+                              h("span", {
+                                className: "aid-cal-legend-dot is-available",
+                                "aria-hidden": "true",
+                              }),
+                              t("legendAvailable"),
+                            ),
+                            h(
+                              "span",
+                              { className: "aid-cal-legend" },
+                              h("span", {
+                                className: "aid-cal-legend-dot is-unavailable",
+                                "aria-hidden": "true",
+                              }),
+                              t("legendUnavailable"),
+                            ),
+                          ),
+                        )
+                      : null,
+                  ),
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      className: "aid-date-shortcut",
+                      onClick: chooseLatest,
+                    },
+                    t("latestShortcut"),
+                  ),
+                )
+              : null,
+            reports.length
+              ? h("div", { className: "aid-history-list" }, historyCards)
+              : h("p", { className: "aid-muted" }, t("noReports")),
+            reports.length > historyVisible
+              ? h(
+                  "button",
+                  {
+                    type: "button",
+                    className: "aid-link-button aid-history-more",
+                    onClick: () => setHistoryVisible((count) => count + HISTORY_PAGE),
+                  },
+                  `${t("showMore")} (${reports.length - historyVisible})`,
+                )
+              : null,
+          );
+
+          body = [
+            ...alerts,
+            h("div", { key: "history", className: "aid-history" }, historyCard),
+            h(
+              "div",
+              { key: "kpis", className: "aid-kpi-grid" },
+              kpis.map((kpi) =>
+                h(
+                  "div",
+                  { key: kpi.key, className: "aid-card aid-kpi" },
+                  h("div", { className: "aid-kpi-label" }, kpi.label),
+                  h("div", { className: "aid-kpi-value" }, kpi.value),
+                  h("div", { className: "aid-kpi-hint" }, kpi.hint),
+                ),
+              ),
+            ),
+            h(
+              "div",
+              { key: "main", className: "aid-main-grid" },
+              reportCard,
+              preferenceCard,
+            ),
+          ];
+        }
+
+        return h(
+          "div",
+          { className: "aid-page" },
+          h(
+            "div",
+            { className: "aid-content" },
+            header,
+            body,
+          ),
+        );
+      }
+
+      ctx.slots.inject("main", () =>
+        ctx.slots.register(
+          {
+            name: "main",
+            key: PANEL_ID,
+            locale: NS,
+          },
+          DigestPage,
+        ),
+      );
+
+      ctx.slots.inject("sidebar.panellist", () =>
+        ctx.slots.register(
+          {
+            name: "sidebar.panellist",
+            id: PANEL_ID,
+            order: 2,
+            label: () => t("nav"),
+            locale: NS,
+          },
+          DigestIcon,
+        ),
+      );
+    }
+
+    exports.name = name;
+    exports.inject = inject;
+    exports.apply = apply;
+    return module.exports;
+  },
+});

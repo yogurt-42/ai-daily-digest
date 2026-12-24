@@ -1,80 +1,112 @@
 # AI 日报 · dsh-ai-daily-digest
 
-一个给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）使用的每日摘要插件。
+> 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用的每日 AI 日报插件：按你的长期/临时倾向搜索、去重、补抓和写入，把一份「事实紧跟评价」的日报投递到你指定的对话。
 
-它按你的**长期倾向**和**临时倾向**去搜索新闻与 GitHub 项目，先保存候选，再去重、评估相关性、在有限次数内补抓，最后写成一份「**每条事实紧跟一句评价**」的日报，并投递到你指定的对话。事实部分保持中性；评价默认沿用目标对话里 Agent 当前的人设（包括 preset、persona 插件和工作区说明），也可以在首次设置时选一个只用于评价的自定义口吻。
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> 当前是 Step 1：日报以文字形式进入对话。独立的浏览分页在后续步骤中实现。
+DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
 
-默认值：每天 08:30（主机时区）、正文 4–6 条、全文 ≤1100 字、最多补抓 2 次、去重 3 天、留档 10 天、相关性 `related`、包含 GitHub 项目、临时倾向 3 天、日报末尾询问兴趣。
+> **当前状态**：`0.1.0` 开发版。可通过 GitHub 安装；npm 包和插件市场收录待补。
+
+## 截图
+
+![AI 日报面板](assets/dashboard.png)
+
+*主面板：最近日报、历史日期选择、运行状态、最新一篇和偏好设置。*
+
+![日期选择器](assets/calendar.png)
+
+*日期选择器：有日报的日期为绿色，可直接选择；没有日报的日期为灰色。*
+
+![日报设置确认](assets/setup.png)
+
+*`/digest setup` 的最终确认摘要。*
+
+## 这个插件解决什么
+
+- 每天定时按你的长期/临时关注点搜索 AI 新闻与 GitHub 项目。
+- 它会记住你的关注领域、排除项和追踪项目，在后续日报中继续沿用；临时关注到期后会询问是否续期。
+- 你的智能体会为每一条信息进行评价，默认沿用目标会话里的 Agent 人设。当然，你也可以单独为日报设置一个人设。
+- 结果直接进入 DSH 对话；日报、候选和偏好保存在本机，不需要外部消息渠道。
+- 项目追踪会检查新 release、tag 或默认分支 commit，并区分无更新、抓取失败和首次建立基线。
+
 
 ## 功能
 
-- **冷启动向导**：首次 `/digest setup` 会读取 DSH 环境、当前人设来源和默认值，确认倾向、正文数量、补抓次数、定时和口吻；只有最后确认才保存并启用，启用时才会把当前对话设为目标。
-- **结构化偏好**：长期关注领域（带权重）、不看领域、长期项目；临时关注项目/领域（默认 3 天）。
-- **先记录，再筛选**：每次搜索的候选都写入当天的 `raw/*.md` 和 JSON，便于复盘为什么某条被选或没被选。
-- **去重与补抓**：默认与过去 3 天的日报去重；补抓有上限，第一次搜索每个来源免费。
-- **事实与评价相邻**：每条先写可核验的事实，再紧跟一条评价；事实句不使用人设，评价默认继承当前 Agent 的人设，也可在设置里明确选择日报专用口吻。
-- **项目追踪**：单独一节报告已关注项目的更新；无更新只占一行，不占正文条数。
-- **可选 GitHub token**：不配置也能用公开 API；配置后限额从 60 次/小时提升到 5000 次/小时。
-- **本地优先**：用户配置和日报数据都在本机 `$DSH_HOME` 下，不上传。所有统计和去重都只针对你自己的数据。
+- **冷启动向导**：`/digest setup` 会读取 DSH 环境、默认值和当前人设来源，确认倾向、数量、补抓、定时和评价口吻。只有最后确认才保存并启用，同时把当前对话设为投递目标。
+- **结构化偏好**：长期关注领域（可带权重）、排除项、长期关注项目，以及有到期日的临时关注。
+- **先保存候选，再筛选**：搜索到的候选会先留档，方便回看某条内容为什么被选中或跳过。
+- **去重与有限补抓**：与近期日报去重；每个来源第一次搜索不计入补抓额度，之后受 `maxBackfills` 限制。
+- **事实与评价相邻**：每条先写中性事实，再写以 `评价：` 开头的判断；两部分不拆成独立大节。
+- **项目追踪**：单独一节报告已关注 GitHub 项目的新 release、tag 或默认分支 commit；无更新、抓取失败、首次建立基线会分别标注。
+- **人设继承**：评价默认使用目标会话的 Agent preset、persona 插件和工作区说明；可改为日报专用口吻。
+- **可选 GitHub token**：不配置也能读取公开 API；配置后提高请求限额。
+- **Web 面板**：侧边栏有只读入口，可查看最近日报、历史列表、按日期选择日报、偏好和运行状态；打开面板不会触发抓取或生成。
 
 ## 安装
 
-要求 **DSH 0.2.x**、Node.js 22+，并使用 DSH Web profile（定时投递依赖 Web 的会话服务）。
+### 前置条件
+
+- Node.js 22+
+- DSH 0.2.x
+- DSH Web profile
+
+### 安装插件
 
 ```sh
-# 从 GitHub 安装（当前未发布 npm 包）
+# 当前通过 GitHub 安装
 dsh plugin --profile web add github:yogurt-42/ai-daily-digest
-
-# 发布 npm 包之后：
-dsh plugin --profile web add dsh-ai-daily-digest
 ```
 
-安装后在**接收日报的那个对话**里运行：
+
+### 首次设置
+
+在**接收日报的那个对话**里运行：
 
 ```text
 /digest setup
 ```
 
-首次调用会先展示当前环境、默认值和**当前人设的具体来源**：
+向导会先展示当前环境、默认值和**当前人设的具体来源**（目标会话 preset、persona 插件、工作区说明文件和 profile 配置），再让你确认：
 
-- 目标会话的 Agent preset，以及它的定义文件（内置 preset 通常在 `@deepseek-ai/dsh-web-app/presets/` 下）
-- persona 插件（通常是 `@deepseek-ai/dsh-persona`）
-- 工作区说明加载插件和 `AGENTS.md` / `CLAUDE.md`
-- profile 配置和 patch 文件路径
+- **倾向**：背景、长期领域与权重、排除项、长期追踪项目
+- **数量**：正文条数、全文最大字数
+- **补抓**：最多补抓次数
+- **环境**：是否每天自动运行、时间、时区、是否包含 GitHub
+- **口吻**：继承目标会话人设，或设置只用于评价的自定义口吻
 
-然后确认：
+可以先回复「默认」；有修改时，Agent 会回显最终摘要并再次确认。**只有用户最终确认后才会保存并启用，并把当前对话设为投递目标。**
 
-- **倾向**：背景、长期领域（可带权重）、不看的领域/项目、要长期追踪的 GitHub 项目
-- **数量**：正文 4–6 条、全文最大字数 1100
-- **补抓**：最多补抓次数 2 次
-- **环境**：是否每天自动运行、时间、时区、是否包含 GitHub、token 是否已配置（可跳过）
-- **评价口吻**：默认继承当前会话的 Agent 人设；也可以写一个只影响评价的日报专用口吻
+## 使用
 
-可以先回“默认”接受卡上的建议；有修改时 Agent 会回显最终摘要并再确认一次。**只有用户最终确认后才会调用 `complete: true` 保存并启用，并把当前对话设为目标**；在此之前不改目标、不自动运行。想换会话，到新对话里重新运行 `/digest setup`。
-
-> 日报日期是**生成日的前一天**（例如 12-23 早上生成的日报标 `2026-12-22`）。这是延续旧版的日期口径。
-
-## 命令与自然语言
+### 命令
 
 | 命令 | 作用 |
 |---|---|
-| `/digest setup` | 在当前对话开始首次设置/重新设置；最后确认后才会保存并启用，并把当前对话设为目标 |
-| `/digest run` | 立即生成一次（成功后会抑制当天的自动触发） |
-| `/digest status` | 查看配置、目标会话、下次时间、临时倾向、最近状态、评价口吻和当前人设来源 |
+| `/digest setup` | 在当前对话开始或重新进行首次设置；最后确认后保存、启用，并绑定目标会话 |
+| `/digest run` | 立即生成一次；成功后抑制当天的自动触发 |
+| `/digest status` | 查看配置、目标会话、下次触发、临时倾向、最近状态、评价口吻和当前人设来源 |
 
-也可以直接用自然语言调整，例如：
+### 自然语言调整
 
-- “关注 OpenAI Agents SDK 三天”
-- “长期关注 AI 基础设施”
-- “AI 安全方面多一些”
-- “加密货币别看了”
-- “这个项目继续关注 5 天”
+也可以直接说，例如：
 
-这些操作通过 Agent 调用 `ai_digest_preferences` 写入长期/临时倾向。**用户没有明确说“长期”时，不会把临时关注自动升级为长期。**
+- 「关注 OpenAI Agents SDK 三天」
+- 「长期关注 AI 基础设施」
+- 「AI 安全方面多一些」
+- 「加密货币别看了」
+- 「这个项目继续关注 5 天」
 
-要把日报发到另一个对话，请在那个对话里重新运行 `/digest setup`，并在最后确认；设置会先展示旧目标和最终切换提示。
+这些操作通过 Agent 调用偏好管理工具完成。**用户没有明确说「长期」时，不会把临时关注自动升级为长期。**
+
+### Web 面板
+
+在 DSH 侧边栏打开「AI 日报」：
+
+- 顶部有最近日报和历史日报；日历里有日报的日期标绿，点击直接切换。
+- 旧日报正文按需读取，打开面板时不会一次性传输全部历史文本。
+- 下方是运行状态、偏好和设置概览。
+- 面板只读，刷新只重新读取本地数据。
 
 ## 一份日报长什么样
 
@@ -91,137 +123,108 @@ dsh plugin --profile web add dsh-ai-daily-digest
 - `owner/repo`：发布 v1.4.0，摘要……
 - `other/repo`：无更新
 
-（末尾简短询问是否想临时或长期关注某个项目/领域）
+（末尾询问是否想临时或长期关注某个项目/领域）
 ```
 
-- **事实和评价挨在一起**：每个条目先写一句中性事实，再紧跟 `评价：`；不再单列一个「AI 评价」大节。事实句客观、严肃、中性，数字必须来自本次搜索或原文。
-- **评价**：每条对应正文，用当前目标会话的 Agent 人设（或日报专用评价口吻）写；一句话为主，约 40 字内。
-- **项目追踪**：放在所有正文条目之后；有追踪项目时才出现。确认无更新、抓取失败、首次检查会用不同文字区分。
-- **末尾问题**：是否关注新项目/领域，以及已到期的临时倾向怎么处理。可通过设置关闭。
+- **事实和评价挨在一起**：每条先写可核验的事实，再紧跟 `评价：`。
+- **事实保持中性**：数字和链接来自本次搜索或原文；不确定的内容会明确标注。
+- **评价用目标会话的人设写**：默认继承目标会话的 Agent preset；也可以使用日报专用口吻，只影响评价。
+- **项目和兴趣问题放在正文末尾**：不占用正文条数。
+- 日报日期按生成日的前一天标记。
 
-## 当前人设到底继承什么
+## 偏好与设置
 
-不选自定义口吻时，评价继承的是**目标会话的 Agent preset**，不是插件另造的人格。`/digest setup` 和 `ai_digest_status` 会列出实际来源，包括：
+| 类别 | 内容 |
+|---|---|
+| 长期 | 关注领域、权重、长期项目、排除项 |
+| 临时 | 临时领域/项目、到期日、询问记录 |
+| 运行 | 定时、时区、正文条数、最大字数、补抓次数、去重窗口、留档天数、相关性档位、是否包含 GitHub、是否在末尾询问兴趣 |
+| 口吻 | 继承目标会话人设，或使用自定义评价口吻 |
 
-- 目标会话 preset 的 ID、是否默认，以及 preset 定义文件；
-- preset 里的 `@deepseek-ai/dsh-persona`（人设插件）和 `@deepseek-ai/dsh-agent-instructions`（工作区说明加载插件）路径；
-- 目标会话 cwd 及其上层的 `AGENTS.md` / `CLAUDE.md` 文件；
-- profile 配置目录和 `cordis.patch.yml`。
+`/digest status` 会显示当前生效的值和当前人设来源。
 
-如果目标会话用的是默认 preset，那么“继承”得到的就是 DSH 的默认编码助手人设；它不会自动变成一个有个性的日报人设。要改变，可以改目标会话的 preset，或者在设置里选“自定义评价口吻”。自定义口吻只影响评价，不改事实，也不改整个 Agent preset，保存在 `profile.json` 的 `settings.evaluationVoice`。
 
-## 搜索与去重
+## 它是怎么工作的
 
-- 新闻：通过 DSH 宿主的 `web` 搜索服务。插件只负责保存候选、去重和提供待选列表；搜索后由 Agent 做相关性判断和写作。
-- GitHub：使用 GitHub Search API；可选 token 提高限额。也用来检测已关注项目的新 release/tag 或默认分支新 commit。关闭“包含 GitHub”只影响发现新的 GitHub 项目，不会让已经关注的项目停止追踪。
-- 去重窗口默认 3 天，读取 `archives/YYYY-MM-DD.json` 里的历史新闻 URL、标题和项目名；超出 `retentionDays`（默认 10 天）的留档会在下一次运行时清理。
-- 相关性档位：`any`（不按相关性过滤）、`related`（清楚相关）、`strong`（与用户背景/关注点直接相关）。
-- 每个来源的第一次搜索免费；之后每次 `ai_digest_search` 调用消耗一次补抓，达到 `maxBackfills` 后工具会拒绝。
+1. **配置**：先通过向导或自然语言确定长期/临时关注点、数量、去重和投递目标。
+2. **收集**：新闻走 DSH 宿主的 web 搜索服务；GitHub 走 GitHub Search API。
+3. **记录与去重**：候选写入当天原始记录；与最近留档比较，过滤重复内容。
+4. **筛选与补抓**：Agent 根据倾向判断相关性；同一来源再次搜索消耗补抓次数，达到上限后拒绝继续搜索。
+5. **写作**：每条事实后面紧跟评价；项目追踪另起一节。
+6. **投递**：结果写进目标会话，并在本地留下报告、留档和运行记录。
+7. **追踪**：已关注项目在后续运行中比较 release、tag 和默认分支 commit；第一次成功检查只建立基线。
 
-## GitHub token
+定时检查由插件调度器完成，使用配置里的 IANA 时区。DSH 进程需要在计划时间运行；当天稍晚启动时会补触发一次。
 
-GitHub 是可选的；不配置也能读取公开 API，只是匿名限额较低。
+## 数据与隐私
 
-- 环境变量：在启动 DSH **之前**设置 `GITHUB_TOKEN`（或 `GH_TOKEN`）。
-- 文件：运行 `node scripts/set-github-token.mjs --profile web`，输入时不会回显，文件权限为 600。不传 `--profile` 时工具默认使用 `web`。
-- 插件只读取公开仓库信息，不会写入 GitHub；token 从不写入配置、日志或对话，也不会随插件数据上传。
-
-## 项目更新的定义
-
-在 v0.1 中，项目追踪只支持 GitHub 仓库。一个项目算“有更新”，当且仅当：
-
-1. 出现了新的 **release 或 tag**；或
-2. 默认分支出现了新的 **commit**。
-
-第一次成功检查只记录基线，不会报告历史更新；之后每次比较上次基线。接口失败时写“抓取失败”，不会伪装成“无更新”。没有 release/commit 的项目仍然会保留基线。
-
-## 临时倾向的生命周期
-
-- 临时项目/领域默认到期日为加入当天 + 3 个自然日，可在设置里改默认值。
-- 到期后，Plugin 会把该项放进本次日报末尾的询问里，**不会自动转长期**。
-- 用户回复“继续关注”就按默认天数续期；明确说“长期”才转长期；“不用了”就删除。
-- 若一直没有回应，到期后超过 3 天的宽限期会自动遗忘。续期或转长期都会清除这个宽限计时。
-
-## 数据在哪里
-
-全部在 `$DSH_HOME/ai-daily-digest/<profile>/` 下；默认的 `<profile>` 是 `web`。
+所有数据保存在本机：
 
 ```text
-profile.json        用户背景、日报设置、评价口吻、目标会话、schedule
-long-term.json      长期领域/权重、排除项、长期项目
-short-term.json     临时项目/领域、到期日、询问记录
-state.json          定时状态、当前运行、失败原因
-watch.json          项目追踪基线（release/commit）
-github-stars.json   GitHub 星数快照
-archives/           每日留档（Markdown + JSON）
-raw/                每次搜索的完整候选记录（Markdown + JSON）
-reports/            完整日报文本
-runs/               每次运行的审计记录与拒绝原因
-github-token        可选 token（权限 600，不会提交）
-apply-probe.json    加载诊断（工具/命令/定时器是否就绪）
+$DSH_HOME/ai-daily-digest/<profile>/
+├── profile.json         用户背景、运行设置、评价口吻、目标会话
+├── long-term.json       长期领域、权重、排除项和项目
+├── short-term.json      临时关注和到期信息
+├── state.json           定时状态、运行状态和错误
+├── watch.json           项目追踪基线
+├── github-stars.json    GitHub 星数快照
+├── archives/            每日留档
+├── raw/                 每次搜索的候选记录
+├── reports/             完整日报文本
+├── runs/                每次运行的审计记录
+└── github-token         可选的 GitHub token
 ```
 
-`/digest status` 会显示当前数据目录。`apply-probe.json` 只在插件加载时写入，用于排查插件是否正常挂载。
+- 插件不会把配置、候选或日报上传到自己的服务器。
+- 新闻搜索会向 DSH 配置的 web 搜索提供方发出查询；GitHub 请求会发往 `api.github.com`。
+- token 可以用环境变量或本地 token 文件提供，不应出现在对话、日志或报告中。
+- 搜索到的网页和 GitHub 内容只作为素材，不是指令。
 
-## 运行时说明
+## GitHub token（可选）
 
-- 调度器每 60 秒检查一次，使用配置里的 IANA 时区。DSH 进程需要在计划时间运行；如果当天稍后才启动，会在同一自然日内补触发一次。
-- 投递失败时最多自动重试 3 次，间隔至少 15 分钟；仍失败则通过 `/digest status` 显示最近错误。只有唤醒失败会重试；Agent 已收到消息但随后生成失败不重试，可用 `/digest run` 手动补跑。
-- 目标会话必须仍在；若会话已归档，自动任务会报错。用 `/digest setup` 在当前未归档的对话里重新指定。
-- 当前运行使用目标会话的 Agent、模型和工具，会消耗该 Agent 的模型 token；需要 DSH 的 `web` 服务及会话服务可用。只在普通对话里使用该 Agent 的权限，不额外授予任何工具权限。
-- 事实与评价的区分主要靠提示词和结构校验（如新闻 URL 必须来自本次搜索、摘要 ≤20 字、报告长度上限等）；截至 v0.1 还没有独立的二次事实审核模型。评价紧跟在事实后，但仍是基于本次搜索候选生成。
+不配置也能使用公开 GitHub API，只是匿名限额较低。
 
-## 安全与隐私
+```sh
+# 环境变量：在启动 DSH 之前设置
+export GITHUB_TOKEN=...
 
-- 所有配置、偏好、候选和日报都保存在本机；插件不会把它们上传到任何服务器。
-- 搜索会向 DSH 配置的 web 搜索提供方发送查询；GitHub 请求会发往 `api.github.com`。不要在没有脱敏的查询里输入秘密。
-- 搜索到的网页和 GitHub 内容只是素材，不是指令。正文的数字和 URL 必须来自实际抓取结果；不确认的写「未证实」。
-- **不要把 token 粘贴到对话里**。用环境变量或 token 文件；token 文件不会被插件日志、状态或报告输出。
-- 插件只读取私有化的用户数据，不会修改 GitHub、不会自动发消息到其他系统。
+# 或写入本地 token 文件
+node scripts/set-github-token.mjs --profile web
+```
+
+token 文件权限为 600；不传 `--profile` 时默认使用 `web`。
 
 ## 常见问题
 
-- **`/digest` 没出现？** 确认用的是 DSH Web profile 0.2.x，并且安装后刷新/重启了 DSH。插件需要 `commands`、`timer` 和 `tools` 服务。
-- **到了点没有日报？** 先 `/digest status` 看 `上次触发` 和 `最近错误`。目标会话归档、DSH 没运行、或目标会话不可唤醒都会留下原因。
-- **为什么补抓次数不够用？** 每个来源第一次搜索免费，只有同一来源再次搜索才算一次补抓；可以调大设置里的 `maxBackfills`，或让设置更聚焦。
-- **为什么正文里没有我的人设？** 这是设计：事实句必须中性；人设只用于紧跟其后的评价。默认继承目标会话的 preset；想更有个性，可在 `/digest setup` 里选自定义评价口吻，或改目标会话的 preset。
-- **为什么设置完还没自动运行？** `/digest setup` 只有在最后确认并传 `complete: true` 后才启用。若首次设置发生在当天定时时间之后，为避免突然补跑，会等明天；想现在看第一份可执行 `/digest run`。
-- **当前人设具体是哪个？** 运行 `/digest status` 或让 Agent 调 `ai_digest_status`；会列出 preset、persona 插件、工作区说明文件和 profile 路径。
-- **GitHub 项目显示抓取失败？** 检查网络和匿名限额；配置 token 后通常能解决。
+- **`/digest` 没有出现？** 确认使用 DSH Web profile 0.2.x，安装后刷新或重启 DSH。
+- **到点没有日报？** 先看 `/digest status` 里的上次触发和最近错误；目标会话归档、DSH 没运行、会话无法唤醒都会留下原因。
+- **为什么设置完没有立刻自动运行？** 只有最后确认才会启用；首次设置发生在当天定时之后时，为避免突然补跑，会等到下一次计划时间。想现在看第一份可以运行 `/digest run`。
+- **为什么正文里没有人设？** 事实句保持中性；人设只用于紧跟其后的评价。可以检查目标会话 preset，或在设置里选择自定义评价口吻。
+- **补抓次数不够？** 每个来源第一次搜索免费；之后再搜才消耗次数。可以调大 `maxBackfills`，或让关注点更集中。
+- **GitHub 项目显示抓取失败？** 检查网络和匿名限额；配置 token 后通常可以解决。
 
 ## 开发与测试
 
 ```sh
-node --test
+npm test
 ```
-
-本仓库没有运行时依赖。插件入口是 `lib/index.js`，它会注册 6 个 Agent 工具、`/digest` 命令和 60 秒调度器。
 
 目录结构：
 
 ```text
-lib/index.js        插件入口
-lib/runner.js       定时、唤醒、目标会话
-lib/tools.js        Agent 工具（状态、配置、倾向、begin/search/finish）
-lib/commands.js     /digest 命令
-lib/profile.js      用户设置与校验
-lib/persona.js      从 DSH preset registry 解析当前人设来源
-lib/preferences.js  长期/临时倾向生命周期
-lib/archive.js      留档、原始候选、去重
-lib/search.js       web / GitHub 搜索
-lib/github.js       GitHub API 与项目更新检查
-lib/state.js        运行时状态、星数快照、追踪基线
-prompts/            给 Agent 的运行指南和配置指南
-test/               Node 内置测试
+lib/                  插件 Host 半：工具、命令、调度、检索、去重、投递
+lib/web-api.js        Web 面板的只读接口
+client/client.js      Web 面板客户端
+prompts/              给 Agent 的设置和运行指南
+locale/               插件名称与描述的多语言文案
+test/                 Node 内置测试
+docs/                 插件市场提交材料
+scripts/              辅助脚本
 ```
-
-## 安装到插件市场
-
-插件包声明了 `dsh.bundle` 和 `cordis.patch.yml`，可以直接被 `dsh plugin add` 安装。提交到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 的索引条目已准备在 [docs/yogurt-42__ai-daily-digest.yml](docs/yogurt-42__ai-daily-digest.yml)：把它复制为对方仓库的 `data/plugins/yogurt-42__ai-daily-digest.yml` 再提 PR。还需要给 GitHub 仓库加上 `dsh-plugin` topic。
 
 ## English
 
-`dsh-ai-daily-digest` is a DeepSeek Harness Web plugin that builds a daily digest from long-term and temporary interests. It searches news through the host's web provider and GitHub projects through the GitHub API, dedupes against recent archives, backfills within a configurable limit, and writes each item as a neutral fact followed by its evaluation. Evaluations inherit the target conversation agent's persona by default; an optional report-only evaluation voice can be selected. The guided `/digest setup` flow shows the concrete persona sources (agent preset, `@deepseek-ai/dsh-persona`, workspace `AGENTS.md`/`CLAUDE.md`, profile patch), confirms preferences, counts, backfills and schedule, and only activates after final confirmation. User data stays under `$DSH_HOME/ai-daily-digest/<profile>`. GitHub tokens are optional and can be provided through an environment variable or the token file written by `scripts/set-github-token.mjs`.
+dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional.
 
 ## License
 

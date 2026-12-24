@@ -31,11 +31,12 @@ const pathsModule = await import('../lib/paths.js');
 const commandsModule = await import('../lib/commands.js');
 const personaModule = await import('../lib/persona.js');
 const promptsModule = await import('../lib/prompts.js');
+const webApiModule = await import('../lib/web-api.js');
 
 const { applyConfigPatch, ConfigError, defaultProfile, isConfigured, loadProfile, saveProfile } = profileModule;
 const { addInterest, collectExpiredInterests, listInterests, loadLongTerm, promoteInterest } = preferencesModule;
 const { findDuplicate, readArchive, recentArchives, writeArchive } = archiveModule;
-const { loadState } = stateModule;
+const { loadState, saveState } = stateModule;
 const { createToolDefinitions } = toolsModule;
 const { searchNews } = searchModule;
 const { describePersona } = personaModule;
@@ -488,8 +489,138 @@ test('the /digest command registers and can start setup and a manual run', async
   assert.equal(messages.length, 2);
   assert.ok(messages[1].content[0].text.includes('日报任务'));
 
+  const today = localDateString(new Date(), loadProfile().settings.schedule.timeZone);
+  const finished = loadState();
+  finished.activeRun = {
+    id: 'finished-run',
+    runDate: today,
+    reportDate: addDateDays(today, -1),
+    finished: true,
+  };
+  saveState(finished);
+  const rerun = await definition.handler({ agent, rawInput: ' run' });
+  assert.equal(rerun.kind, 'success');
+  assert.equal(messages.length, 3);
+  assert.equal(loadState().activeRun, null);
+
   const status = await definition.handler({ agent, rawInput: ' status' });
   assert.equal(status.kind, 'success');
   assert.match(status.text, /AI 日报/);
   assert.match(status.text, /目标会话：session-cmd/);
+});
+
+test('web overview exposes report metadata and lazy-loads older report bodies', async () => {
+  const now = new Date('2026-12-23T10:00:00Z');
+  const configured = applyConfigPatch(
+    defaultProfile(),
+    {
+      user: { about: 'test reader' },
+      settings: {
+        includeGithub: false,
+        newsMin: 6,
+        newsMax: 8,
+        maxChars: 20000,
+        schedule: { time: '08:30:00', timeZone: 'Asia/Shanghai' },
+      },
+      topics: [{ text: 'AI', weight: 2 }],
+    },
+    { sessionId: 'session-web', complete: true },
+  );
+  saveProfile(configured.profile);
+
+  const date = '2026-12-22';
+  const report = '# 2026-12-22 AI 日报\n\n## 正文\n1. **测试** — 一条内容';
+  const olderDate = '2026-12-21';
+  const olderReport = '# 2026-12-21 AI 日报\n\n## 正文\n1. **旧内容** — 一条旧内容';
+  fs.mkdirSync(pathsModule.REPORTS_DIR, { recursive: true });
+  fs.writeFileSync(pathsModule.reportPath(olderDate), olderReport);
+  fs.writeFileSync(pathsModule.reportPath(date), report);
+  writeArchive({
+    date,
+    news: [{ title: '测试', url: 'https://example.com/test', source: 'example.com', summary: '摘要' }],
+    projects: ['foo/bar'],
+  });
+  const state = loadState();
+  state.lastAutoRunDate = '2026-12-23';
+  state.lastFinished = {
+    runDate: '2026-12-23',
+    reportDate: date,
+    finishedAt: '2026-12-23T03:54:21.326Z',
+    newsCount: 1,
+    projectCount: 1,
+    reportChars: charLength(report),
+  };
+  saveState(state);
+
+  const overview = webApiModule.buildOverview({ now });
+  assert.equal(overview.configured, true);
+  assert.equal(overview.reports.length, 2);
+  assert.equal(overview.reports[0].date, date);
+  assert.equal(overview.reports[0].newsCount, 1);
+  assert.equal(overview.reports[0].projectCount, 1);
+  assert.equal(overview.reports[0].chars, charLength(report));
+  assert.equal(overview.reports[0].report, report);
+  assert.equal(overview.reports[1].date, olderDate);
+  assert.equal(overview.reports[1].report, undefined);
+  assert.equal(overview.runtime.nextRun.date, '2026-12-24');
+  assert.equal(overview.runtime.nextRun.time, '08:30');
+  assert.equal(overview.runtime.nextRun.dayOffset, 1);
+
+  const routes = [];
+  const ctx = {
+    inject(services, callback) {
+      assert.deepEqual(services, ['connection']);
+      callback({
+        get(name) {
+          if (name !== 'connection') return undefined;
+          return {
+            fetch: {
+              register(options) {
+                routes.push(options);
+                return () => {};
+              },
+            },
+          };
+        },
+        effect(fn) {
+          return fn();
+        },
+      });
+    },
+  };
+  assert.equal(webApiModule.registerWebApi(ctx), true);
+  assert.equal(routes.length, 2);
+  const route = routes.find((entry) => entry.path === '/api/ai-daily-digest/overview');
+  assert.ok(route);
+  assert.equal(route.path, '/api/ai-daily-digest/overview');
+  assert.deepEqual(route.methods, ['POST']);
+  const response = await route.fetch(
+    new Request('http://127.0.0.1/api/ai-daily-digest/overview', { method: 'POST', body: '{}' }),
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.value.reports[0].date, date);
+  assert.equal(payload.value.reports[1].report, undefined);
+
+  const reportRoute = routes.find((entry) => entry.path === '/api/ai-daily-digest/report');
+  assert.ok(reportRoute);
+  const olderResponse = await reportRoute.fetch(
+    new Request('http://127.0.0.1/api/ai-daily-digest/report', {
+      method: 'POST',
+      body: JSON.stringify({ date: olderDate }),
+    }),
+  );
+  assert.equal(olderResponse.status, 200);
+  const olderPayload = await olderResponse.json();
+  assert.equal(olderPayload.ok, true);
+  assert.equal(olderPayload.value.report, olderReport);
+
+  const missingResponse = await reportRoute.fetch(
+    new Request('http://127.0.0.1/api/ai-daily-digest/report', {
+      method: 'POST',
+      body: JSON.stringify({ date: '2020-01-01' }),
+    }),
+  );
+  assert.equal(missingResponse.status, 404);
 });
