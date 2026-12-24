@@ -1,3 +1,5 @@
+DPH-CLAIM-f4ae047d8c7bd22850e9c7ba26c6fae6
+
 # AI 日报 · dsh-ai-daily-digest
 
 > 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用的每日 AI 日报插件：按你的长期/临时倾向搜索、去重、补抓和写入，把一份「事实紧跟评价」的日报投递到你指定的对话。
