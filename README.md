@@ -7,11 +7,10 @@
 [![DP Harness](https://dpharness.com/badge/install/yogurt-42/ai-daily-digest.svg)](https://dpharness.com/plugin/yogurt-42/ai-daily-digest)
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com/p/yogurt-42/ai-daily-digest/)
 [![listed on dsh.works](https://img.shields.io/badge/listed_on-dsh.works-00c2e9?labelColor=0d0d0d)](https://dsh.works/p/ai-daily-digest)
+[![dsh.so risk](https://cdn.dsh.so/badge/yogurt-42-ai-daily-digest.svg)](https://www.dsh.so/artifact/yogurt-42-ai-daily-digest/?ref=badge)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
-
-> **当前版本**：`0.1.1`（含触发前压缩修复与同日多版本，已发布至 [npm](https://www.npmjs.com/package/dsh-ai-daily-digest)）。
 
 ## 收录
 
@@ -19,6 +18,7 @@ DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
 - [awesome-dsh-plugin.com · yogurt-42/ai-daily-digest](https://awesome-dsh-plugin.com/p/yogurt-42/ai-daily-digest/)
 - [dsh.works · dsh-ai-daily-digest](https://dsh.works/p/ai-daily-digest)
 - [dsh.market · dsh-ai-daily-digest](https://dsh.market/)
+- [dsh.so · yogurt-42/ai-daily-digest](https://www.dsh.so/zh/artifact/yogurt-42-ai-daily-digest/)
 
 ## 安装
 
