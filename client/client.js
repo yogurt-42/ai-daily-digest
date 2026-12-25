@@ -809,6 +809,17 @@ window.__ModuleLoader__.load({
       .aid-switch.is-on .aid-switch-knob {
         transform: translateX(16px);
       }
+      .aid-history-version {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 999px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 10px;
+        line-height: 16px;
+      }
       @media (max-width: 980px) {
         .aid-main-grid {
           grid-template-columns: 1fr;
@@ -857,6 +868,11 @@ window.__ModuleLoader__.load({
 
     function dateKeyOf(date) {
       return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+    }
+
+    function reportCacheKey(report) {
+      const version = Number.isInteger(report?.version) ? report.version : 0;
+      return `${report?.date || ""}#${version}`;
     }
 
     function monthDisplay(year, month) {
@@ -948,13 +964,13 @@ window.__ModuleLoader__.load({
 
       function DigestPage() {
         const [state, setState] = useState({ loading: true, error: "", data: null });
-        const [selectedDate, setSelectedDate] = useState(null);
+        const [selectedKey, setSelectedKey] = useState(null);
         const [calendarOpen, setCalendarOpen] = useState(false);
         const [calendarMonth, setCalendarMonth] = useState(() => dateKeyOf(new Date()).slice(0, 7));
         const [historyVisible, setHistoryVisible] = useState(HISTORY_PAGE);
         const [reportBodies, setReportBodies] = useState({});
-        const [reportLoadingDate, setReportLoadingDate] = useState(null);
-        const [reportError, setReportError] = useState({ date: "", message: "" });
+        const [reportLoadingKey, setReportLoadingKey] = useState(null);
+        const [reportError, setReportError] = useState({ key: "", message: "" });
         const datePickerRef = useRef(null);
 
         async function load() {
@@ -976,12 +992,12 @@ window.__ModuleLoader__.load({
             }
             const value = body.value;
             const first = Array.isArray(value.reports) ? value.reports[0] : null;
-            setSelectedDate(null);
+            setSelectedKey(null);
             setCalendarOpen(false);
             setHistoryVisible(HISTORY_PAGE);
-            setReportBodies(first?.report ? { [first.date]: first.report } : {});
-            setReportLoadingDate(null);
-            setReportError({ date: "", message: "" });
+            setReportBodies(first?.report ? { [reportCacheKey(first)]: first.report } : {});
+            setReportLoadingKey(null);
+            setReportError({ key: "", message: "" });
             setState({ loading: false, error: "", data: value });
           } catch (err) {
             setState((prev) => ({
@@ -992,15 +1008,17 @@ window.__ModuleLoader__.load({
           }
         }
 
-        async function loadReport(date) {
-          if (!date || reportBodies[date] !== undefined || reportLoadingDate === date) return;
-          setReportLoadingDate(date);
-          setReportError({ date: "", message: "" });
+        async function loadReport(report) {
+          if (!report) return;
+          const key = reportCacheKey(report);
+          if (reportBodies[key] !== undefined || reportLoadingKey === key) return;
+          setReportLoadingKey(key);
+          setReportError({ key: "", message: "" });
           try {
             const response = await fetch("api/ai-daily-digest/report", {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ date }),
+              body: JSON.stringify({ date: report.date, version: report.version ?? 0 }),
             });
             let body = null;
             try {
@@ -1011,17 +1029,19 @@ window.__ModuleLoader__.load({
             if (!response.ok || !body || body.ok !== true) {
               throw new Error(body?.error?.message || "HTTP " + response.status);
             }
-            setReportBodies((prev) => ({ ...prev, [date]: body.value.report }));
+            setReportBodies((prev) => ({ ...prev, [key]: body.value.report }));
           } catch (err) {
-            setReportError({ date, message: String(err?.message ?? err) });
+            setReportError({ key, message: String(err?.message ?? err) });
           } finally {
-            setReportLoadingDate((prev) => (prev === date ? null : prev));
+            setReportLoadingKey((prev) => (prev === key ? null : prev));
           }
         }
 
-        function selectReport(date) {
-          setSelectedDate(date);
-          if (reportBodies[date] === undefined) loadReport(date);
+        function selectReport(report) {
+          if (!report) return;
+          const key = reportCacheKey(report);
+          setSelectedKey(key);
+          if (reportBodies[key] === undefined) loadReport(report);
         }
 
         useEffect(() => {
@@ -1053,11 +1073,11 @@ window.__ModuleLoader__.load({
         const data = state.data;
         const reports = Array.isArray(data?.reports) ? data.reports : [];
         const latest = reports[0] || null;
-        const selected = reports.find((report) => report.date === selectedDate) || latest;
-        const selectedBody = selected ? reportBodies[selected.date] : undefined;
-        const selectedReportLoading = selected ? reportLoadingDate === selected.date : false;
+        const selected = reports.find((report) => reportCacheKey(report) === selectedKey) || latest;
+        const selectedBody = selected ? reportBodies[reportCacheKey(selected)] : undefined;
+        const selectedReportLoading = selected ? reportLoadingKey === reportCacheKey(selected) : false;
         const selectedReportError =
-          selected && reportError.date === selected.date ? reportError.message : "";
+          selected && reportError.key === reportCacheKey(selected) ? reportError.message : "";
         const todayKey = dateKeyOf(new Date());
         const reportDateSet = new Set(reports.map((report) => report.date));
 
@@ -1079,13 +1099,15 @@ window.__ModuleLoader__.load({
 
         function chooseDay(key) {
           if (!reportDateSet.has(key)) return;
-          selectReport(key);
+          const report = reports.find((item) => item.date === key);
+          if (!report) return;
+          selectReport(report);
           setCalendarOpen(false);
         }
 
         function chooseLatest() {
           if (!latest) return;
-          selectReport(latest.date);
+          selectReport(latest);
           setCalendarOpen(false);
         }
 
@@ -1269,11 +1291,15 @@ window.__ModuleLoader__.load({
                 "h2",
                 { className: "aid-card-title" },
                 h(DigestIcon, { size: 16 }),
-                !latest || (selected && selected.date === latest.date)
+                !latest || (selected && reportCacheKey(selected) === reportCacheKey(latest))
                   ? t("latestReportTitle")
                   : t("historyReportTitle"),
               ),
-              h("span", { className: "aid-card-meta" }, selected ? selected.date : ""),
+              h(
+                "span",
+                { className: "aid-card-meta" },
+                selected ? `${selected.date} · v${selected.version ?? 0}` : "",
+              ),
             ),
             selectedBody !== undefined
               ? h("div", { className: "aid-report" }, renderReportLines(selectedBody))
@@ -1290,7 +1316,7 @@ window.__ModuleLoader__.load({
                           {
                             type: "button",
                             className: "aid-button",
-                            onClick: () => loadReport(selected.date),
+                            onClick: () => loadReport(selected),
                           },
                           t("retry"),
                         ),
@@ -1369,19 +1395,24 @@ window.__ModuleLoader__.load({
             h(
               "button",
               {
-                key: report.date,
+                key: reportCacheKey(report),
                 type: "button",
                 className: "aid-history-card",
-                "aria-pressed": selected && report.date === selected.date,
-                onClick: () => selectReport(report.date),
+                "aria-pressed": selected && reportCacheKey(report) === reportCacheKey(selected),
+                onClick: () => selectReport(report),
               },
-              h("span", { className: "aid-history-date" }, report.date),
+              h(
+                "span",
+                { className: "aid-history-date" },
+                report.date,
+                h("span", { className: "aid-history-version" }, `v${report.version ?? 0}`),
+              ),
               h(
                 "span",
                 { className: "aid-history-meta" },
                 `${report.newsCount ?? "—"} ${t("unitArticles")} · ${report.projectCount ?? "—"} ${t("unitProjects")} · ${formatNumber(report.chars)} ${t("unitChars")}`,
               ),
-              selected && report.date === selected.date
+              selected && reportCacheKey(report) === reportCacheKey(selected)
                 ? h("span", { className: "aid-history-selected" }, t("viewing"))
                 : null,
             ),

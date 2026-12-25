@@ -58,10 +58,11 @@ function fakeAgent(calls, compaction) {
   };
 }
 
-function ctxFor(agent) {
+function ctxFor(agent, { agentPresets } = {}) {
   return {
     get(name) {
       if (name === 'agents') return { get: (id) => (id === 'session-target' ? agent : null) };
+      if (name === 'agentPresets') return agentPresets;
       if (name === 'compaction') {
         return {
           async compactNow() {
@@ -81,13 +82,40 @@ function enabledConfig() {
 test('runManual skips pre-run compaction by default', async () => {
   configureTarget();
   const calls = [];
+  let presetLookups = 0;
   const agent = fakeAgent(calls, fakeCompaction(calls));
-  const result = await runnerModule.runManual(ctxFor(agent));
+  const agentPresets = {
+    serviceFor() {
+      presetLookups += 1;
+      return fakeCompaction(calls);
+    },
+  };
+  const result = await runnerModule.runManual(ctxFor(agent, { agentPresets }));
   assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(presetLookups, 0);
   assert.deepEqual(calls, ['followup']);
 });
 
-test('runManual compacts through the target agent when the setting is enabled', async () => {
+test('runManual compacts through the target agent preset when the setting is enabled', async () => {
+  configureTarget();
+  const calls = [];
+  const agent = fakeAgent(calls, null);
+  let presetLookups = 0;
+  const agentPresets = {
+    serviceFor(target, serviceName) {
+      presetLookups += 1;
+      assert.equal(target, agent);
+      assert.equal(serviceName, 'compaction');
+      return fakeCompaction(calls);
+    },
+  };
+  const result = await runnerModule.runManual(ctxFor(agent, { agentPresets }), enabledConfig());
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(presetLookups, 1);
+  assert.deepEqual(calls, ['compact', 'followup']);
+});
+
+test('runManual falls back to the agent context compaction service', async () => {
   configureTarget();
   const calls = [];
   const agent = fakeAgent(calls, fakeCompaction(calls));
@@ -99,20 +127,25 @@ test('runManual compacts through the target agent when the setting is enabled', 
 test('runManual does not wake when enabled pre-run compaction fails', async () => {
   configureTarget();
   const calls = [];
-  const agent = fakeAgent(calls, {
-    async compactNow() {
-      const error = new Error('target is busy');
-      error.code = 'busy';
-      throw error;
+  const agent = fakeAgent(calls, null);
+  const agentPresets = {
+    serviceFor() {
+      return {
+        async compactNow() {
+          const error = new Error('target is busy');
+          error.code = 'busy';
+          throw error;
+        },
+      };
     },
-  });
-  const result = await runnerModule.runManual(ctxFor(agent), enabledConfig());
+  };
+  const result = await runnerModule.runManual(ctxFor(agent, { agentPresets }), enabledConfig());
   assert.equal(result.ok, false);
   assert.equal(result.code, 'COMPACTION_FAILED');
   assert.deepEqual(calls, []);
 });
 
-test('runManual continues without compaction when the target agent has no compaction service', async () => {
+test('runManual continues without compaction when no compaction service is reachable', async () => {
   configureTarget();
   const calls = [];
   const agent = fakeAgent(calls, null);
