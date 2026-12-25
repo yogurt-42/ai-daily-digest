@@ -4,6 +4,9 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-ai-daily-digest.svg)](https://www.npmjs.com/package/dsh-ai-daily-digest)
 [![DSH Market](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
+[![DP Harness](https://dpharness.com/badge/install/yogurt-42/ai-daily-digest.svg)](https://dpharness.com/plugin/yogurt-42/ai-daily-digest)
+[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com/p/yogurt-42/ai-daily-digest/)
+[![listed on dsh.works](https://img.shields.io/badge/listed_on-dsh.works-00c2e9?labelColor=0d0d0d)](https://dsh.works/p/ai-daily-digest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
