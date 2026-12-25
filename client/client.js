@@ -87,6 +87,14 @@ window.__ModuleLoader__.load({
       reportLoading: "正在载入这篇日报…",
       reportError: "读取失败",
       reportUnit: "篇",
+      configCompactionTitle: "触发前压缩",
+      configCompactionDesc: "在每次触发日报前先压缩目标会话的历史，减少上下文占用。默认关闭。",
+      configCompactionNote: "使用目标会话自己的压缩能力；不可用时跳过并继续日报。",
+      configCompactionLoading: "正在读取设置…",
+      configCompactionReadOnly: "当前环境的设置为只读",
+      configCompactionSaving: "正在保存…",
+      configCompactionSaveFailed: "保存失败，请重试",
+      configCompactionUnavailable: "当前环境不可用",
     };
     const en = {
       nav: "AI Digest",
@@ -160,6 +168,14 @@ window.__ModuleLoader__.load({
       reportLoading: "Loading this report…",
       reportError: "Could not load this report",
       reportUnit: "reports",
+      configCompactionTitle: "Compact before run",
+      configCompactionDesc: "Compact the target session history before each digest run to reduce context usage. Off by default.",
+      configCompactionNote: "Uses the target session's own compaction capability; if unavailable, the digest still runs.",
+      configCompactionLoading: "Loading settings…",
+      configCompactionReadOnly: "Settings are read-only in this environment",
+      configCompactionSaving: "Saving…",
+      configCompactionSaveFailed: "Could not save. Try again.",
+      configCompactionUnavailable: "Not available in this environment",
     };
 
     const CSS = `
@@ -705,6 +721,93 @@ window.__ModuleLoader__.load({
         flex-direction: column;
         align-items: flex-start;
         gap: 10px;
+      }
+      .aid-config {
+        max-width: 720px;
+      }
+      .aid-config-card {
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        padding: 16px 18px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: var(--dsw-radius-lg, 12px);
+        color: inherit;
+        background: var(--dsw-alias-bg-layer-1, #191919);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s;
+      }
+      .aid-config-card:hover:not(:disabled) {
+        border-color: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.18));
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05));
+      }
+      .aid-config-card:focus-visible {
+        outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4c8dff));
+        outline-offset: 2px;
+      }
+      .aid-config-card:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .aid-config-copy {
+        min-width: 0;
+      }
+      .aid-config-title {
+        display: block;
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .aid-config-desc {
+        display: block;
+        margin-top: 4px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-config-note {
+        margin: 10px 2px 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .aid-config-note[role="alert"] {
+        color: var(--dsw-alias-state-error-primary, #e06c75);
+      }
+      .aid-switch {
+        flex: none;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 40px;
+        height: 24px;
+        margin-top: 1px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.2));
+        transition: background-color 0.15s;
+      }
+      .aid-switch.is-on {
+        background: var(--dsw-alias-state-business-primary, #4c8dff);
+      }
+      .aid-switch-knob {
+        width: 18px;
+        height: 18px;
+        margin-left: 3px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        transition: transform 0.15s;
+      }
+      .aid-switch.is-on .aid-switch-knob {
+        transform: translateX(16px);
       }
       @media (max-width: 980px) {
         .aid-main-grid {
@@ -1475,6 +1578,103 @@ window.__ModuleLoader__.load({
             body,
           ),
         );
+      }
+
+      if (typeof ctx.inject === "function") {
+        ctx.inject(["configForms"], (scope) => {
+          const configForms = scope.configForms;
+          if (
+            !configForms ||
+            typeof configForms.get !== "function" ||
+            typeof configForms.whileServed !== "function"
+          ) {
+            return;
+          }
+          const form = configForms.get(name);
+
+          function CompactionSettingsCard() {
+            const [snapshot, setSnapshot] = useState(() => form.getSnapshot());
+            const [busy, setBusy] = useState(false);
+            const [error, setError] = useState("");
+            useEffect(() => form.subscribe(() => setSnapshot(form.getSnapshot())), []);
+
+            const status = snapshot?.status ?? "loading";
+            const enabled = snapshot?.value?.compactBeforeRun === true;
+            const writable = snapshot?.writable === true;
+            const unavailable = status !== "ready";
+            const disabled = unavailable || !writable || busy;
+
+            async function toggle() {
+              if (disabled) return;
+              setBusy(true);
+              setError("");
+              try {
+                const accepted = await form.set("compactBeforeRun", !enabled);
+                if (!accepted) setError(t("configCompactionSaveFailed"));
+              } catch {
+                setError(t("configCompactionSaveFailed"));
+              } finally {
+                setBusy(false);
+              }
+            }
+
+            const note = unavailable
+              ? t(status === "unavailable" ? "configCompactionUnavailable" : "configCompactionLoading")
+              : !writable
+                ? t("configCompactionReadOnly")
+                : busy
+                  ? t("configCompactionSaving")
+                  : t("configCompactionNote");
+
+            return h(
+              "div",
+              { className: "aid-config" },
+              h(
+                "button",
+                {
+                  type: "button",
+                  role: "switch",
+                  "aria-checked": enabled,
+                  className: "aid-config-card",
+                  disabled,
+                  onClick: toggle,
+                },
+                h(
+                  "span",
+                  { className: "aid-config-copy" },
+                  h("span", { className: "aid-config-title" }, t("configCompactionTitle")),
+                  h("span", { className: "aid-config-desc" }, t("configCompactionDesc")),
+                ),
+                h(
+                  "span",
+                  {
+                    className: "aid-switch" + (enabled ? " is-on" : ""),
+                    "aria-hidden": "true",
+                  },
+                  h("span", { className: "aid-switch-knob" }),
+                ),
+              ),
+              h(
+                "p",
+                { className: "aid-config-note", role: error ? "alert" : undefined },
+                error || note,
+              ),
+            );
+          }
+
+          scope.effect(
+            () =>
+              configForms.whileServed([name], () =>
+                scope.slots.inject("plugins.bundle.config", () =>
+                  scope.slots.register(
+                    { name: "plugins.bundle.config", key: name, locale: NS },
+                    CompactionSettingsCard,
+                  ),
+                ),
+              ),
+            "ai-digest: plugin settings",
+          );
+        });
       }
 
       ctx.slots.inject("main", () =>

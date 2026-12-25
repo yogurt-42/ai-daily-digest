@@ -10,6 +10,7 @@ process.env.DSH_PROFILE = 'test';
 
 const profileModule = await import('../lib/profile.js');
 const runnerModule = await import('../lib/runner.js');
+const configModule = await import('../lib/plugin-config.js');
 const { applyConfigPatch, defaultProfile, saveProfile } = profileModule;
 
 beforeEach(() => {
@@ -32,63 +33,107 @@ function configureTarget() {
   saveProfile(configured.profile);
 }
 
-function fakeAgent(calls) {
+function fakeCompaction(calls) {
+  return {
+    async compactNow(target, signal) {
+      assert.equal(target.session.id, 'session-target');
+      assert.equal(typeof signal?.aborted, 'boolean');
+      calls.push('compact');
+      return { shadowedSeqs: [1, 2], shadowedTokenCount: 123 };
+    },
+  };
+}
+
+function fakeAgent(calls, compaction) {
   return {
     session: { id: 'session-target' },
+    ctx: {
+      get(name) {
+        return name === 'compaction' ? compaction : undefined;
+      },
+    },
     async followup() {
       calls.push('followup');
     },
   };
 }
 
-test('runManual compacts the target before sending the wake message', async () => {
-  configureTarget();
-  const calls = [];
-  const agent = fakeAgent(calls);
-  const ctx = {
-    get(name) {
-      if (name === 'agents') return { get: (id) => (id === 'session-target' ? agent : null) };
-      if (name === 'compaction') {
-        return {
-          async compactNow(target, signal) {
-            assert.equal(target, agent);
-            assert.equal(typeof signal?.aborted, 'boolean');
-            calls.push('compact');
-            return { shadowedSeqs: [1, 2], shadowedTokenCount: 123 };
-          },
-        };
-      }
-      return undefined;
-    },
-  };
-
-  const result = await runnerModule.runManual(ctx);
-  assert.equal(result.ok, true, JSON.stringify(result));
-  assert.deepEqual(calls, ['compact', 'followup']);
-});
-
-test('runManual does not wake when pre-run compaction fails', async () => {
-  configureTarget();
-  const calls = [];
-  const agent = fakeAgent(calls);
-  const ctx = {
+function ctxFor(agent) {
+  return {
     get(name) {
       if (name === 'agents') return { get: (id) => (id === 'session-target' ? agent : null) };
       if (name === 'compaction') {
         return {
           async compactNow() {
-            const error = new Error('target is busy');
-            error.code = 'busy';
-            throw error;
+            throw new Error('host compaction must not be used');
           },
         };
       }
       return undefined;
     },
   };
+}
 
-  const result = await runnerModule.runManual(ctx);
+function enabledConfig() {
+  return { compactBeforeRun: { get: () => true } };
+}
+
+test('runManual skips pre-run compaction by default', async () => {
+  configureTarget();
+  const calls = [];
+  const agent = fakeAgent(calls, fakeCompaction(calls));
+  const result = await runnerModule.runManual(ctxFor(agent));
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(calls, ['followup']);
+});
+
+test('runManual compacts through the target agent when the setting is enabled', async () => {
+  configureTarget();
+  const calls = [];
+  const agent = fakeAgent(calls, fakeCompaction(calls));
+  const result = await runnerModule.runManual(ctxFor(agent), enabledConfig());
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(calls, ['compact', 'followup']);
+});
+
+test('runManual does not wake when enabled pre-run compaction fails', async () => {
+  configureTarget();
+  const calls = [];
+  const agent = fakeAgent(calls, {
+    async compactNow() {
+      const error = new Error('target is busy');
+      error.code = 'busy';
+      throw error;
+    },
+  });
+  const result = await runnerModule.runManual(ctxFor(agent), enabledConfig());
   assert.equal(result.ok, false);
   assert.equal(result.code, 'COMPACTION_FAILED');
   assert.deepEqual(calls, []);
+});
+
+test('runManual continues without compaction when the target agent has no compaction service', async () => {
+  configureTarget();
+  const calls = [];
+  const agent = fakeAgent(calls, null);
+  const result = await runnerModule.runManual(ctxFor(agent), enabledConfig());
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(calls, ['followup']);
+});
+
+test('compaction config reads volatile and plain values safely', () => {
+  assert.equal(configModule.compactionEnabled(undefined), false);
+  assert.equal(configModule.compactionEnabled({ compactBeforeRun: { get: () => true } }), true);
+  assert.equal(configModule.compactionEnabled({ compactBeforeRun: false }), false);
+  assert.equal(configModule.compactionEnabled({ compactBeforeRun: true }), true);
+  assert.equal(
+    configModule.compactionEnabled({
+      compactBeforeRun: {
+        get() {
+          throw new Error('not ready');
+        },
+      },
+    }),
+    false,
+  );
 });

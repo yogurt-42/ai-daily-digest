@@ -1,6 +1,6 @@
 {
   "name": "dsh-ai-daily-digest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Preference-aware AI daily digest for DeepSeek Harness: guided first-run setup, search, dedupe, backfill, and interleaved neutral facts with per-item persona or custom-voice evaluations.",
   "license": "MIT",
@@ -37,7 +37,8 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
       ],
       "platform": "web"
     }
@@ -61,7 +62,8 @@
     "dsh": ">=0.2.0-rc.2"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "*"
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/schemastery": "^3.18.2"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-llm": {
