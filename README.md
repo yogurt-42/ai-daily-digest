@@ -3,6 +3,7 @@
 > 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用的每日 AI 日报插件：基于你的兴趣倾向，搜罗全网新闻、追踪你关注的项目，为你生成**独属于你的**日报。
 
 [![npm version](https://img.shields.io/npm/v/dsh-ai-daily-digest.svg)](https://www.npmjs.com/package/dsh-ai-daily-digest)
+[![DSH Market](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
@@ -14,6 +15,7 @@ DSH 0.2.x · Node.js 22+ · Web profile · 本地数据
 - [dpharness.com · yogurt-42/ai-daily-digest](https://dpharness.com/plugin/yogurt-42/ai-daily-digest)
 - [awesome-dsh-plugin.com · yogurt-42/ai-daily-digest](https://awesome-dsh-plugin.com/p/yogurt-42/ai-daily-digest/)
 - [dsh.works · dsh-ai-daily-digest](https://dsh.works/p/ai-daily-digest)
+- [dsh.market · dsh-ai-daily-digest](https://dsh.market/)
 
 ## 安装
 
