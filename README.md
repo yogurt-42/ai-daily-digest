@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-ai-daily-digest.svg)](https://www.npmjs.com/package/dsh-ai-daily-digest)
 [![DSH Market](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
-[![DP Harness](https://dpharness.com/badge/install/yogurt-42/ai-daily-digest.svg)](https://dpharness.com/plugin/yogurt-42/ai-daily-digest)
+[![实装验证](https://dpharness.com/badge/install/yogurt-42/ai-daily-digest.svg)](https://dpharness.com/plugin/yogurt-42/ai-daily-digest)
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com/p/yogurt-42/ai-daily-digest/)
 [![listed on dsh.works](https://img.shields.io/badge/listed_on-dsh.works-00c2e9?labelColor=0d0d0d)](https://dsh.works/p/ai-daily-digest)
 [![dsh.so risk](https://cdn.dsh.so/badge/yogurt-42-ai-daily-digest.svg)](https://www.dsh.so/artifact/yogurt-42-ai-daily-digest/?ref=badge)
@@ -51,7 +51,7 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 /digest setup
 ```
 
-向导会先展示当前环境、默认值和**当前人设的具体来源**（目标会话 preset、persona 插件、工作区说明文件和 profile 配置），再让你确认：
+向导会先展示当前环境、默认值和**当前人设的具体来源**（目标会话 preset、persona 插件、工作区说明文件和 profile 配置），并调用 `ai_digest_self_check` 试搜一条、检查 GitHub API 是否可用。自检失败会明确警告，但不会阻止继续设置。再让你确认：
 
 - **倾向**：背景、长期领域与权重、排除项、长期追踪项目
 - **数量**：正文条数、全文最大字数
@@ -72,9 +72,10 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 
 ## 功能
 
-- **冷启动向导**：`/digest setup` 会读取 DSH 环境、默认值和当前人设来源，确认倾向、数量、补抓、定时和评价口吻。只有最后确认才保存并启用，同时把当前对话设为投递目标。
+- **冷启动向导**：`/digest setup` 会读取 DSH 环境、默认值和当前人设来源，确认倾向、数量、补抓、定时和评价口吻。setup 阶段还会试搜一条并检查 GitHub API；失败只警告，不阻止继续设置。只有最后确认才保存并启用，同时把当前对话设为投递目标。
 - **结构化偏好**：长期关注领域（可带权重）、排除项、长期关注项目，以及有到期日的临时关注。
 - **先保存候选，再筛选**：搜索到的候选会先留档，方便回看某条内容为什么被选中或跳过。
+- **原文可追溯**：每条正文附带可点击的原文链接和抓取时间；链接来自本轮 raw 候选。
 - **去重与有限补抓**：与近期日报去重；每个来源第一次搜索不计入补抓额度，之后受 `maxBackfills` 限制。
 - **事实与评价相邻**：每条先写中性事实，再写以 `评价：` 开头的判断；两部分不拆成独立大节。
 - **项目追踪**：单独一节报告已关注 GitHub 项目的新 release 或默认分支 commit；无更新、抓取失败、首次建立基线会分别标注。
@@ -82,7 +83,7 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 - **可选 GitHub token**：不配置也能读取公开 API；配置后提高请求限额。
 - **可选触发前压缩**：在插件页的 AI 日报设置中可以打开「触发前压缩」，默认关闭；开启后每次触发日报前先压缩目标会话历史，减少上下文占用。
 - **同日多版本**：同一天的多次生成不会互相覆盖，按 `YYYY-MM-DD`、`YYYY-MM-DD-1`、`YYYY-MM-DD-2`… 保存；同日后续版本默认与更早版本去重，后续日期的去重也包含之前日期的全部版本。
-- **Web 面板**：侧边栏有只读入口，可查看最近日报、历史列表（同一天各版本分别列出）、按日期选择日报、偏好和运行状态；打开面板不会触发抓取或生成。
+- **Web 面板**：侧边栏有只读入口；历史列表单行分页，同一天各版本分别列出，可按日期筛选当天版本，查看最近日报、偏好和运行状态；打开面板不会触发抓取或生成。
 
 ## 截图
 
@@ -150,9 +151,11 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 # 2026-12-22 AI 日报
 
 1. **标题** — 一句事实（来源域名，2026-12-22）
+   原文：[来源域名](原文 URL) · 抓取于 2026-12-22 08:30
    评价：……
 
 2. **标题** — 一句事实（来源域名，2026-12-22）
+   原文：[来源域名](原文 URL) · 抓取于 2026-12-22 08:30
    评价：……
 
 ## 项目追踪
@@ -163,6 +166,7 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 ```
 
 - **事实和评价挨在一起**：每条先写可核验的事实，再紧跟 `评价：`。
+- **原文可追溯**：每条正文附带原文链接和抓取时间，链接来自本轮候选，不能编造或只写域名。
 - **事实保持中性**：数字和链接来自本次搜索或原文；不确定的内容会明确标注。
 - **评价用目标会话的人设写**：默认继承目标会话的 Agent preset；也可以使用日报专用口吻，只影响评价。
 - **项目和兴趣问题放在正文末尾**：不占用正文条数。

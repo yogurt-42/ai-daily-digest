@@ -386,6 +386,13 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-primary);
         font-weight: 600;
       }
+      .aid-report a {
+        color: var(--dsw-alias-state-business-primary, #4c8dff);
+        text-decoration: none;
+      }
+      .aid-report a:hover {
+        text-decoration: underline;
+      }
       .aid-report-gap {
         height: 4px;
       }
@@ -941,10 +948,36 @@ window.__ModuleLoader__.load({
 
     function inlineText(value) {
       return String(value ?? "")
-        .split(/(\*\*[^*]+\*\*)/g)
+        .split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|<https?:\/\/[^>\s]+>)/g)
         .map((part, index) => {
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return h("strong", { key: index }, part.slice(2, -2));
+          }
+          const markdownLink = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+          if (markdownLink) {
+            return h(
+              "a",
+              {
+                key: index,
+                href: markdownLink[2],
+                target: "_blank",
+                rel: "noopener noreferrer",
+              },
+              markdownLink[1],
+            );
+          }
+          const autoLink = part.match(/^<(https?:\/\/[^>]+)>$/);
+          if (autoLink) {
+            return h(
+              "a",
+              {
+                key: index,
+                href: autoLink[1],
+                target: "_blank",
+                rel: "noopener noreferrer",
+              },
+              autoLink[1],
+            );
           }
           return part;
         });
