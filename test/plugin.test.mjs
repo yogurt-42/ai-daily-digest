@@ -384,6 +384,15 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
     '1. 这是逐条 AI 评价。',
   ].join('\n');
 
+  const dirtyState = loadState();
+  dirtyState.lastAutoFailure = {
+    code: 'OLD_FAILURE',
+    class: 'source',
+    retryable: true,
+    message: 'old failure',
+  };
+  saveState(dirtyState);
+
   const finished = await definitions.ai_digest_finish.execute(
     {
       report,
@@ -409,6 +418,7 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
   assert.equal(state.lastAutoRunDate, state.lastFinished.runDate);
   assert.equal(state.lastAutoRunAt, state.lastFinished.finishedAt);
   assert.equal(state.lastAutoRunError, null);
+  assert.equal(state.lastAutoFailure, null);
   assert.equal(state.lastRunOutcome, 'success');
   assert.equal(state.lastFinished.outcome, 'success');
   assert.ok(fs.existsSync(pathsModule.archiveJsonPath(began.reportDate)));
@@ -458,6 +468,56 @@ test('finish marks a report partial when a tracked project failed', async () => 
   assert.equal(after.lastRunOutcome, 'partial');
   assert.ok(after.lastFinished.warnings.some((item) => item.includes('关注项目')));
   assert.equal(after.lastFinished.sources.news.status, 'ok');
+});
+
+test('finish marks a report partial when GitHub search failed', async () => {
+  const web = {
+    async search() {
+      return {
+        sources: [
+          { url: 'https://example.com/github-partial-news', title: 'GitHub partial news', snippet: 'snippet' },
+        ],
+      };
+    },
+  };
+  const ctx = { get(name) { return name === 'web' ? web : undefined; } };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-test' } } };
+  await definitions.ai_digest_configure.execute(
+    {
+      settings: { includeGithub: true, newsMin: 1, newsMax: 2, schedule: { time: '23:59:00', timeZone: 'UTC' } },
+      complete: true,
+    },
+    exec,
+  );
+  await definitions.ai_digest_begin.execute({}, exec);
+  const searched = await definitions.ai_digest_search.execute(
+    { source: 'news', queries: ['github partial'], perQuery: 2 },
+    exec,
+  );
+  const candidate = searched.candidates[0];
+  const state = loadState();
+  state.activeRun.sourceStatus.github = {
+    status: 'error',
+    candidates: 0,
+    errors: 1,
+    message: 'rate limited',
+  };
+  saveState(state);
+
+  const finished = await definitions.ai_digest_finish.execute(
+    {
+      report: '# partial github digest',
+      news: [{ title: candidate.title, url: candidate.url, source: candidate.source, summary: 'GitHub 部分' }],
+      projects: [],
+    },
+    exec,
+  );
+  assert.equal(finished.ok, true, JSON.stringify(finished));
+  const after = loadState();
+  assert.equal(after.lastFinished.outcome, 'partial');
+  assert.ok(after.lastFinished.warnings.some((item) => item.includes('GitHub')));
+  assert.equal(after.lastFinished.sources.github.status, 'error');
 });
 
 test('finish refuses the report when the news source failed', async () => {

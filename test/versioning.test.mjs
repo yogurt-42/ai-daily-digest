@@ -147,3 +147,25 @@ test('web overview lists every report version and reads them separately', () => 
   assert.equal(webApi.readReportBody(date, 1), 'report v1');
   assert.equal(webApi.readReportBody(date, 2), null);
 });
+
+test('report history limits dates instead of files', () => {
+  for (const version of [0, 1, 2]) writeReportFile('2026-12-24', version);
+  writeReportFile('2026-12-23', 0);
+
+  const oneDate = webApi.listReports(1, {});
+  assert.deepEqual(
+    oneDate.map((report) => [report.date, report.version]),
+    [
+      ['2026-12-24', 2],
+      ['2026-12-24', 1],
+      ['2026-12-24', 0],
+    ],
+  );
+
+  const twoDates = webApi.listReports(2, {});
+  assert.deepEqual(
+    [...new Set(twoDates.map((report) => report.date))],
+    ['2026-12-24', '2026-12-23'],
+  );
+  assert.equal(twoDates.length, 4);
+});

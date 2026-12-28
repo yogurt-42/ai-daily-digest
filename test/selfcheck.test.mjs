@@ -128,3 +128,35 @@ test('search candidates keep fetch time and the run guide requests source links'
   const onboarding = promptsModule.buildOnboardingPrompt();
   assert.match(onboarding, /ai_digest_self_check/);
 });
+
+test('self-check turns a search timeout into a warning', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalTimeout = AbortSignal.timeout;
+  let timeoutCalls = 0;
+  AbortSignal.timeout = (...args) => {
+    timeoutCalls += 1;
+    return timeoutCalls === 1 ? AbortSignal.abort() : originalTimeout.call(AbortSignal, ...args);
+  };
+  globalThis.fetch = async () => githubResponse();
+  try {
+    const tools = toolMap({
+      name: 'Slow Search',
+      async search(_query, signal) {
+        if (signal?.aborted) {
+          const err = new Error('The operation was aborted due to timeout');
+          err.name = 'TimeoutError';
+          throw err;
+        }
+        return { sources: [] };
+      },
+    });
+    const result = await tools.ai_digest_self_check.execute({}, {});
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(result.search.ok, false);
+    assert.match(result.search.error, /超时/);
+    assert.equal(result.github.ok, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    AbortSignal.timeout = originalTimeout;
+  }
+});
