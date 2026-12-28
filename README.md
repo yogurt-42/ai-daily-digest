@@ -108,7 +108,7 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 |---|---|
 | `/digest setup` | 在当前对话开始或重新进行首次设置；最后确认后保存、启用，并绑定目标会话 |
 | `/digest run` | 立即生成一次；成功后抑制当天的自动触发 |
-| `/digest status` | 查看配置、目标会话、下次触发、临时倾向、最近状态、评价口吻和当前人设来源 |
+| `/digest status` | 查看配置、目标会话、下次触发、临时倾向、最近结果/失败原因、评价口吻和当前人设来源 |
 
 ### 自然语言调整
 
@@ -239,7 +239,8 @@ token 文件权限为 600；不传 `--profile` 时默认使用 `web`。
 ## 常见问题
 
 - **`/digest` 没有出现？** 确认使用 DSH Web profile 0.2.x，安装后刷新或重启 DSH。
-- **到点没有日报？** 先看 `/digest status` 里的上次触发和最近错误；目标会话归档、DSH 没运行、会话无法唤醒都会留下原因。
+- **到点没有日报？** 先看 `/digest status` 里的上次触发、最近结果和失败原因；目标会话归档、DSH 没运行、会话无法唤醒都会留下原因，并标出是否会重试。
+- **成功、部分成功、失败分别是什么？** 成功表示日报完整生成；部分成功表示新闻已生成，但项目追踪或部分搜索失败，日报仍会保留并给出提示；失败表示这次没有提交有效日报，会显示具体原因和是否自动重试。
 - **为什么设置完没有立刻自动运行？** 只有最后确认才会启用；首次设置发生在当天定时之后时，为避免突然补跑，会等到下一次计划时间。想现在看第一份可以运行 `/digest run`。
 - **为什么正文里没有人设？** 事实句保持中性；人设只用于紧跟其后的评价。可以检查目标会话 preset，或在设置里选择自定义评价口吻。
 - **补抓次数不够？** 每个来源第一次搜索免费；之后再搜才消耗次数。可以调大 `maxBackfills`，或让关注点更集中。
@@ -266,7 +267,7 @@ scripts/              辅助脚本
 
 ## English
 
-dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional.
+dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional. Run outcomes are shown as success, partial success, or failure, with failure reasons and retryability.
 
 ## License
 
