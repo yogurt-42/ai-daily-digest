@@ -48,6 +48,13 @@ window.__ModuleLoader__.load({
       generatedAt: "生成于",
       previousAutoRun: "上次自动运行",
       lastError: "最近错误",
+      statusSuccess: "成功",
+      statusPartial: "部分成功",
+      statusFailed: "失败",
+      failureReason: "失败原因",
+      autoRetry: "自动重试",
+      retryable: "会自动重试",
+      notRetryable: "不会自动重试",
       latestReportTitle: "最近一期",
       historyReportTitle: "历史日报",
       preferences: "偏好与设置",
@@ -131,6 +138,13 @@ window.__ModuleLoader__.load({
       generatedAt: "Generated",
       previousAutoRun: "Last auto run",
       lastError: "Last error",
+      statusSuccess: "Success",
+      statusPartial: "Partial",
+      statusFailed: "Failed",
+      failureReason: "Failure reason",
+      autoRetry: "Auto retry",
+      retryable: "Will retry",
+      notRetryable: "Will not retry",
       latestReportTitle: "Latest report",
       historyReportTitle: "History report",
       preferences: "Preferences & settings",
@@ -283,6 +297,11 @@ window.__ModuleLoader__.load({
         background: rgba(224, 108, 117, 0.08);
         font-size: 12px;
         line-height: 20px;
+      }
+      .aid-alert-warn {
+        border-color: var(--dsw-alias-state-warning-primary, #d9a441);
+        color: var(--dsw-alias-state-warning-primary, #d9a441);
+        background: rgba(217, 164, 65, 0.1);
       }
       .aid-kpi-grid {
         display: grid;
@@ -1212,13 +1231,20 @@ window.__ModuleLoader__.load({
         const runtime = data?.runtime || {};
         const settings = data?.settings || {};
         const scheduled = settings.schedule || {};
+        const outcome = runtime.lastRunOutcome;
         const statusKey = runtime.running
           ? "statusRunning"
-          : runtime.lastAutoRunError
-            ? "statusError"
-            : runtime.lastFinished
-              ? "statusNormal"
-              : "statusIdle";
+          : outcome === "failed"
+            ? "statusFailed"
+            : outcome === "partial"
+              ? "statusPartial"
+              : outcome === "success"
+                ? "statusSuccess"
+                : runtime.lastAutoRunError
+                  ? "statusError"
+                  : runtime.lastFinished
+                    ? "statusNormal"
+                    : "statusIdle";
 
         function chipList(items, emptyKey, expired = false) {
           const list = Array.isArray(items) ? items.filter(Boolean) : [];
@@ -1360,7 +1386,33 @@ window.__ModuleLoader__.load({
               h("div", { key: "refresh-error", className: "aid-alert" }, `${t("loadError")}：${state.error}`),
             );
           }
-          if (runtime.lastAutoRunError) {
+          if (runtime.lastRunOutcome === "partial") {
+            const warnings = Array.isArray(runtime.lastFinished?.warnings)
+              ? runtime.lastFinished.warnings
+              : [];
+            alerts.push(
+              h(
+                "div",
+                { key: "run-partial", className: "aid-alert aid-alert-warn" },
+                `${t("statusPartial")}：${warnings.join("；") || "—"}`,
+              ),
+            );
+          } else if (runtime.lastRunOutcome === "failed") {
+            const failure = runtime.lastAutoFailure;
+            const reason = failure?.message || runtime.lastAutoRunError || "";
+            const retry = failure
+              ? `${t("autoRetry")}：${failure.retryable ? t("retryable") : t("notRetryable")}`
+              : "";
+            alerts.push(
+              h(
+                "div",
+                { key: "run-failed", className: "aid-alert" },
+                `${t("failureReason")}：${reason}`,
+                retry ? h("br") : null,
+                retry,
+              ),
+            );
+          } else if (runtime.lastAutoRunError) {
             alerts.push(
               h(
                 "div",

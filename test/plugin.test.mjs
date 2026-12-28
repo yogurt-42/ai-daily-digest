@@ -409,7 +409,88 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
   assert.equal(state.lastAutoRunDate, state.lastFinished.runDate);
   assert.equal(state.lastAutoRunAt, state.lastFinished.finishedAt);
   assert.equal(state.lastAutoRunError, null);
+  assert.equal(state.lastRunOutcome, 'success');
+  assert.equal(state.lastFinished.outcome, 'success');
   assert.ok(fs.existsSync(pathsModule.archiveJsonPath(began.reportDate)));
+});
+
+test('finish marks a report partial when a tracked project failed', async () => {
+  const web = {
+    async search() {
+      return {
+        sources: [
+          { url: 'https://example.com/partial-news', title: 'Partial news', snippet: 'snippet' },
+        ],
+      };
+    },
+  };
+  const ctx = { get(name) { return name === 'web' ? web : undefined; } };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-test' } } };
+  await definitions.ai_digest_configure.execute(
+    {
+      settings: { includeGithub: false, newsMin: 1, newsMax: 2, schedule: { time: '23:59:00', timeZone: 'UTC' } },
+      complete: true,
+    },
+    exec,
+  );
+  await definitions.ai_digest_begin.execute({}, exec);
+  const searched = await definitions.ai_digest_search.execute(
+    { source: 'news', queries: ['partial'], perQuery: 2 },
+    exec,
+  );
+  const candidate = searched.candidates[0];
+  const state = loadState();
+  state.activeRun.projectChecks = [{ repo: 'owner/broken', status: 'error', message: 'boom' }];
+  saveState(state);
+
+  const finished = await definitions.ai_digest_finish.execute(
+    {
+      report: '# partial digest',
+      news: [{ title: candidate.title, url: candidate.url, source: candidate.source, summary: '部分成功' }],
+      projects: [],
+    },
+    exec,
+  );
+  assert.equal(finished.ok, true, JSON.stringify(finished));
+  const after = loadState();
+  assert.equal(after.lastFinished.outcome, 'partial');
+  assert.equal(after.lastRunOutcome, 'partial');
+  assert.ok(after.lastFinished.warnings.some((item) => item.includes('关注项目')));
+  assert.equal(after.lastFinished.sources.news.status, 'ok');
+});
+
+test('finish refuses the report when the news source failed', async () => {
+  const web = { async search() { throw new Error('search down'); } };
+  const ctx = { get(name) { return name === 'web' ? web : undefined; } };
+  const definitions = Object.fromEntries(createToolDefinitions(ctx).map((tool) => [tool.name, tool]));
+  const exec = { agent: { session: { id: 'session-test' } } };
+  await definitions.ai_digest_configure.execute(
+    {
+      settings: { includeGithub: false, newsMin: 1, newsMax: 2, schedule: { time: '23:59:00', timeZone: 'UTC' } },
+      complete: true,
+    },
+    exec,
+  );
+  await definitions.ai_digest_begin.execute({}, exec);
+  const searched = await definitions.ai_digest_search.execute(
+    { source: 'news', queries: ['fail'], perQuery: 2 },
+    exec,
+  );
+  assert.equal(searched.ok, true);
+  assert.equal(searched.errors.length, 1);
+
+  const finished = await definitions.ai_digest_finish.execute(
+    { report: '# failed digest', news: [], projects: [] },
+    exec,
+  );
+  assert.equal(finished.ok, false);
+  assert.equal(finished.code, 'NEWS_SOURCE_FAILED');
+  const state = loadState();
+  assert.equal(state.lastRunOutcome, 'failed');
+  assert.equal(state.lastAutoFailure.code, 'NEWS_SOURCE_FAILED');
+  assert.equal(state.lastAutoFailure.class, 'source');
+  assert.equal(state.lastAutoRunDate, null);
 });
 
 test('finish rejects summaries longer than 20 characters', async () => {

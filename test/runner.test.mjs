@@ -95,6 +95,38 @@ test('autoTick records wake failure without marking a run complete', async () =>
   assert.equal(state.lastAutoRunDate, null);
   assert.match(state.lastAutoRunError, /无法唤醒/);
   assert.equal(state.lastAutoAttemptDate, localDateString(new Date(), 'UTC'));
+  assert.equal(state.lastRunOutcome, 'failed');
+  assert.equal(state.lastAutoFailure.code, 'NO_SESSION');
+  assert.equal(state.lastAutoFailure.class, 'delivery');
+  assert.equal(state.lastAutoFailure.retryable, true);
+});
+
+test('autoTick records classified non-retryable wake failures and stops retrying', async () => {
+  configureTarget();
+  const ctx = {
+    get(name) {
+      if (name === 'workspaceRegistry') {
+        return { archivedSessionIds: new Set(['session-target']) };
+      }
+      return undefined;
+    },
+  };
+
+  autoTick(ctx, undefined);
+  await flush();
+  let state = loadState();
+  assert.equal(state.lastRunOutcome, 'failed');
+  assert.equal(state.lastAutoFailure.code, 'TARGET_ARCHIVED');
+  assert.equal(state.lastAutoFailure.class, 'config');
+  assert.equal(state.lastAutoFailure.retryable, false);
+  assert.equal(state.autoAttempts, 3);
+  const attemptedAt = state.lastAutoAttemptAt;
+
+  autoTick(ctx, undefined);
+  await flush();
+  state = loadState();
+  assert.equal(state.autoAttempts, 3);
+  assert.equal(state.lastAutoAttemptAt, attemptedAt);
 });
 
 test('legacy state migrates the wake date into the trigger field', () => {
