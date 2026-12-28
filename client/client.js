@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const NS = "ai-digest";
     const PANEL_ID = "ai-digest";
     const inject = ["slots", "locale"];
-    const HISTORY_PAGE = 12;
+    const HISTORY_PAGE = 5;
 
     const zh = {
       nav: "AI 日报",
@@ -79,11 +79,13 @@ window.__ModuleLoader__.load({
       noReports: "还没有历史日报。",
       pickDate: "选择日期",
       latestShortcut: "最新",
+      clearFilter: "取消筛选",
+      historyPrev: "上一页",
+      historyNext: "下一页",
       legendAvailable: "有日报",
       legendUnavailable: "无日报",
       calendarPrev: "上个月",
       calendarNext: "下个月",
-      showMore: "显示更多",
       reportLoading: "正在载入这篇日报…",
       reportError: "读取失败",
       reportUnit: "篇",
@@ -160,11 +162,13 @@ window.__ModuleLoader__.load({
       noReports: "No history yet.",
       pickDate: "Pick date",
       latestShortcut: "Latest",
+      clearFilter: "Clear filter",
+      historyPrev: "Previous page",
+      historyNext: "Next page",
       legendAvailable: "Has report",
       legendUnavailable: "No report",
       calendarPrev: "Previous month",
       calendarNext: "Next month",
-      showMore: "Show more",
       reportLoading: "Loading this report…",
       reportError: "Could not load this report",
       reportUnit: "reports",
@@ -689,13 +693,57 @@ window.__ModuleLoader__.load({
         outline: 1px solid var(--dsw-alias-state-business-primary, #4c8dff);
         outline-offset: 1px;
       }
+      .aid-history-pager {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .aid-pager-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 8px;
+        color: var(--dsw-alias-label-primary);
+        background: transparent;
+        font: inherit;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .aid-pager-button:hover:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+      }
+      .aid-pager-button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .aid-pager-button:focus-visible {
+        outline: 1px solid var(--dsw-alias-state-business-primary, #4c8dff);
+        outline-offset: 1px;
+      }
+      .aid-pager-count {
+        min-width: 38px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 18px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
       .aid-history-list {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 10px;
-        max-height: 260px;
-        overflow: auto;
-        padding-right: 2px;
+        overflow: hidden;
+      }
+      .aid-history-list .aid-history-card {
+        width: 100%;
+        min-width: 0;
+        height: 100px;
       }
       .aid-link-button {
         padding: 0;
@@ -709,9 +757,6 @@ window.__ModuleLoader__.load({
       }
       .aid-link-button:hover {
         text-decoration: underline;
-      }
-      .aid-history-more {
-        margin-top: 10px;
       }
       .aid-report-loading {
         padding: 8px 0;
@@ -967,7 +1012,8 @@ window.__ModuleLoader__.load({
         const [selectedKey, setSelectedKey] = useState(null);
         const [calendarOpen, setCalendarOpen] = useState(false);
         const [calendarMonth, setCalendarMonth] = useState(() => dateKeyOf(new Date()).slice(0, 7));
-        const [historyVisible, setHistoryVisible] = useState(HISTORY_PAGE);
+        const [dateFilter, setDateFilter] = useState(null);
+        const [historyPage, setHistoryPage] = useState(0);
         const [reportBodies, setReportBodies] = useState({});
         const [reportLoadingKey, setReportLoadingKey] = useState(null);
         const [reportError, setReportError] = useState({ key: "", message: "" });
@@ -993,8 +1039,9 @@ window.__ModuleLoader__.load({
             const value = body.value;
             const first = Array.isArray(value.reports) ? value.reports[0] : null;
             setSelectedKey(null);
+            setDateFilter(null);
+            setHistoryPage(0);
             setCalendarOpen(false);
-            setHistoryVisible(HISTORY_PAGE);
             setReportBodies(first?.report ? { [reportCacheKey(first)]: first.report } : {});
             setReportLoadingKey(null);
             setReportError({ key: "", message: "" });
@@ -1073,6 +1120,11 @@ window.__ModuleLoader__.load({
         const data = state.data;
         const reports = Array.isArray(data?.reports) ? data.reports : [];
         const latest = reports[0] || null;
+        const filteredReports = dateFilter
+          ? reports.filter((report) => report.date === dateFilter)
+          : reports;
+        const historyPageCount = Math.max(1, Math.ceil(filteredReports.length / HISTORY_PAGE));
+        const safeHistoryPage = Math.min(historyPage, historyPageCount - 1);
         const selected = reports.find((report) => reportCacheKey(report) === selectedKey) || latest;
         const selectedBody = selected ? reportBodies[reportCacheKey(selected)] : undefined;
         const selectedReportLoading = selected ? reportLoadingKey === reportCacheKey(selected) : false;
@@ -1101,11 +1153,15 @@ window.__ModuleLoader__.load({
           if (!reportDateSet.has(key)) return;
           const report = reports.find((item) => item.date === key);
           if (!report) return;
+          setDateFilter(key);
+          setHistoryPage(0);
           selectReport(report);
           setCalendarOpen(false);
         }
 
         function chooseLatest() {
+          setDateFilter(null);
+          setHistoryPage(0);
           if (!latest) return;
           selectReport(latest);
           setCalendarOpen(false);
@@ -1390,7 +1446,10 @@ window.__ModuleLoader__.load({
           ];
           while (calendarCells.length % 7 !== 0) calendarCells.push(null);
           const calendarTitle = monthDisplay(calYear, calMonth);
-          const visibleReports = reports.slice(0, historyVisible);
+          const visibleReports = filteredReports.slice(
+            safeHistoryPage * HISTORY_PAGE,
+            safeHistoryPage * HISTORY_PAGE + HISTORY_PAGE,
+          );
           const historyCards = visibleReports.map((report) =>
             h(
               "button",
@@ -1425,7 +1484,7 @@ window.__ModuleLoader__.load({
               "div",
               { className: "aid-card-head" },
               h("h2", { className: "aid-card-title" }, t("history")),
-              h("span", { className: "aid-card-meta" }, `${reports.length} ${t("reportUnit")}`),
+              h("span", { className: "aid-card-meta" }, `${filteredReports.length} ${t("reportUnit")}`),
             ),
             reports.length
               ? h(
@@ -1441,10 +1500,10 @@ window.__ModuleLoader__.load({
                         className: "aid-date-range",
                         "aria-haspopup": "dialog",
                         "aria-expanded": calendarOpen,
-                        "aria-label": selected ? `${t("pickDate")} ${selected.date}` : t("pickDate"),
+                        "aria-label": dateFilter ? `${t("pickDate")} ${dateFilter}` : t("pickDate"),
                         onClick: toggleCalendar,
                       },
-                      selected ? selected.date : t("pickDate"),
+                      dateFilter || t("pickDate"),
                       h("span", { className: "aid-date-range-caret", "aria-hidden": "true" }, "▾"),
                     ),
                     calendarOpen
@@ -1554,24 +1613,47 @@ window.__ModuleLoader__.load({
                       className: "aid-date-shortcut",
                       onClick: chooseLatest,
                     },
-                    t("latestShortcut"),
+                    dateFilter ? t("clearFilter") : t("latestShortcut"),
                   ),
+                  historyPageCount > 1
+                    ? h(
+                        "div",
+                        { className: "aid-history-pager" },
+                        h(
+                          "button",
+                          {
+                            type: "button",
+                            className: "aid-pager-button",
+                            "aria-label": t("historyPrev"),
+                            disabled: safeHistoryPage === 0,
+                            onClick: () => setHistoryPage(Math.max(0, safeHistoryPage - 1)),
+                          },
+                          "‹",
+                        ),
+                        h(
+                          "span",
+                          { className: "aid-pager-count" },
+                          `${safeHistoryPage + 1} / ${historyPageCount}`,
+                        ),
+                        h(
+                          "button",
+                          {
+                            type: "button",
+                            className: "aid-pager-button",
+                            "aria-label": t("historyNext"),
+                            disabled: safeHistoryPage >= historyPageCount - 1,
+                            onClick: () =>
+                              setHistoryPage(Math.min(historyPageCount - 1, safeHistoryPage + 1)),
+                          },
+                          "›",
+                        ),
+                      )
+                    : null,
                 )
               : null,
             reports.length
               ? h("div", { className: "aid-history-list" }, historyCards)
               : h("p", { className: "aid-muted" }, t("noReports")),
-            reports.length > historyVisible
-              ? h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "aid-link-button aid-history-more",
-                    onClick: () => setHistoryVisible((count) => count + HISTORY_PAGE),
-                  },
-                  `${t("showMore")} (${reports.length - historyVisible})`,
-                )
-              : null,
           );
 
           body = [
