@@ -406,6 +406,9 @@ test('the tool flow configures, begins, searches, and finishes a digest', async 
   const state = loadState();
   assert.equal(state.activeRun.finished, true);
   assert.equal(state.lastFinished.reportChars, charLength(report));
+  assert.equal(state.lastAutoRunDate, state.lastFinished.runDate);
+  assert.equal(state.lastAutoRunAt, state.lastFinished.finishedAt);
+  assert.equal(state.lastAutoRunError, null);
   assert.ok(fs.existsSync(pathsModule.archiveJsonPath(began.reportDate)));
 });
 
