@@ -92,6 +92,10 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 
 *主面板：最近日报、历史日期选择、运行状态、最新一篇和偏好设置。*
 
+![部分成功状态](assets/status-partial.png)
+
+*部分成功状态（模拟）：状态卡显示「部分成功」，KPI 下方出现黄色提示条；失败时使用红色提示条显示原因和重试判断。*
+
 ![日期选择器](assets/calendar.png)
 
 *日期选择器：有日报的日期为绿色，可直接选择；没有日报的日期为灰色。*
