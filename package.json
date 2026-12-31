@@ -1,8 +1,8 @@
 {
   "name": "dsh-ai-daily-digest",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Preference-aware AI daily digest for DeepSeek Harness: guided first-run setup, search, dedupe, backfill, and interleaved neutral facts with per-item persona or custom-voice evaluations.",
+  "description": "Interest-aware AI daily digest for DeepSeek Harness with customizable topics, weights, exclusions and evaluation voice, plus versioned reports, merged favorites, digest-item text search, notes, and source-report links.",
   "license": "MIT",
   "keywords": [
     "dsh",
