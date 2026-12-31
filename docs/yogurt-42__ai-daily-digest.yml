@@ -2,6 +2,6 @@ url: https://github.com/yogurt-42/ai-daily-digest
 name: yogurt-42/ai-daily-digest
 category: workflow
 description:
-  en: Guided first-run setup confirms environment, interests, volume, backfills and evaluation voice. It searches news and GitHub projects, dedupes and backfills within limits, and writes each item as a neutral fact followed by an evaluation in the target agent's persona or an optional report-only voice. Run results are reported as success, partial success, or failure.
-  zh: 首次设置引导确认环境、倾向、数量、补抓和评价口吻；按倾向搜索新闻与 GitHub 项目，自动去重并有限补抓；每条先写中性事实再紧跟评价，默认沿用当前 Agent 人设，也可设日报专用口吻并投递到指定对话。运行结果区分成功、部分成功与失败。
+  en: Your interests, your rules, your voice. Customize long-term and temporary topics, weights, exclusions, volume, and evaluation style; the plugin searches, dedupes, and filters news and GitHub projects around them, pairing neutral facts with evaluations in your chosen voice. Merged favorites, full source-text search, notes, and source links turn each digest into your own searchable interest archive.
+  zh: 一份由你定义兴趣、口吻与取舍的 AI 日报。长期与临时关注、权重、排除项、正文数量和评价风格都可自定义；插件据此搜索、去重和筛选新闻与 GitHub 项目，让每条事实都配上符合你关注点的评价。收藏合并、来源正文搜索、批注与来源跳转，则让重要信息真正沉淀为你的个人兴趣档案。
 icon: https://raw.githubusercontent.com/yogurt-42/ai-daily-digest/main/assets/icon-180.png

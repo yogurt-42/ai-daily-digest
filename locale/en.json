@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "AI Daily Digest",
-    "description": "Guided first-run setup confirms environment, interests, volume, backfills and evaluation voice. It searches news and GitHub projects, dedupes and backfills within limits, and writes each item as a neutral fact followed by an evaluation in the target agent's persona or an optional report-only voice."
+    "description": "Your interests, your rules, your voice. Customize topics, weights, exclusions, volume, and evaluation style; get news and GitHub projects filtered around them, then keep what matters in your own searchable archive with merged favorites, full source-text search, notes, and source links."
   }
 }

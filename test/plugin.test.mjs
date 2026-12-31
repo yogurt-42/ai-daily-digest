@@ -733,7 +733,7 @@ test('web overview exposes report metadata and lazy-loads older report bodies', 
     },
   };
   assert.equal(webApiModule.registerWebApi(ctx), true);
-  assert.equal(routes.length, 2);
+  assert.equal(routes.length, 6);
   const route = routes.find((entry) => entry.path === '/api/ai-daily-digest/overview');
   assert.ok(route);
   assert.equal(route.path, '/api/ai-daily-digest/overview');

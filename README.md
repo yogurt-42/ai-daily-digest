@@ -84,7 +84,7 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 - **可选 GitHub token**：不配置也能读取公开 API；配置后提高请求限额。
 - **可选触发前压缩**：在插件页的 AI 日报设置中可以打开「触发前压缩」，默认关闭；开启后每次触发日报前先压缩目标会话历史，减少上下文占用。
 - **同日多版本**：同一天的多次生成不会互相覆盖，按 `YYYY-MM-DD`、`YYYY-MM-DD-1`、`YYYY-MM-DD-2`… 保存；同日后续版本默认与更早版本去重，后续日期的去重也包含之前日期的全部版本。
-- **Web 面板**：侧边栏有只读入口；历史列表单行分页，同一天各版本分别列出，可按日期筛选当天版本，查看最近日报、偏好和运行状态；打开面板不会触发抓取或生成。
+- **Web 面板**：侧边栏入口包含「日报正文」和「收藏」两个同级视图；历史列表单行分页，同一天各版本分别列出，可按日期筛选当天版本，查看最近日报、偏好和运行状态；打开面板不会触发抓取或生成。
 
 ## 截图
 
@@ -138,11 +138,13 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 
 在 DSH 侧边栏打开「AI 日报」：
 
+- 「日报正文」和「收藏」是同级视图；漏斗后续会归入日报正文视图。
 - 顶部有最近日报和历史日报；同一天的多个版本会分别列出并用 `v0`、`v1` 标注；日历里有日报的日期标绿，点击选中该日期的最新版本。
-- 历史列表里可以选择同一天的其他版本。
-- 旧日报正文按需读取，打开面板时不会一次性传输全部历史文本。
-- 下方是运行状态、偏好和设置概览。
-- 面板只读，刷新只重新读取本地数据。
+- 历史列表里可以选择同一天的其他版本；旧日报正文按需读取，打开面板时不会一次性传输全部历史文本。
+- 每条正文可以通过书签按钮单独收藏；新闻按规范化 URL 合并，GitHub 项目按仓库身份合并。同一收藏固定归入首次收藏时的日报日期，后续重复出现只追加来源，不覆盖首次快照或批注。
+- 收藏卡片会直接显示首次收藏时该条目的完整事实、原文链接和评价，而不只显示短摘要；展示时去掉与卡片标题重复的序号和标题，其他来源继续用于合并搜索与跳转。收藏视图支持按日报日期正序 / 倒序、标题 / 摘要 / 批注 / 来源条目的正文与评价关键词搜索，以及每条一份多行批注。来源按钮可跳回对应日报版本；搜索上下文在收藏时独立保存，原日报清理后仍可检索，已有收藏会自动补齐。
+- 在正文或收藏视图取消收藏都会先要求确认；确认后永久删除收藏、全部来源引用和批注，不提供回收站。
+- 下方是运行状态、偏好和设置概览。刷新只重新读取本地数据，不会触发抓取或生成；只有收藏与批注操作会修改本地收藏数据。
 
 ### 同一天多次生成
 
@@ -214,6 +216,7 @@ $DSH_HOME/ai-daily-digest/<profile>/
 ├── state.json           定时状态、运行状态和错误
 ├── watch.json           项目追踪基线
 ├── github-stars.json    GitHub 星数快照
+├── favorites.json       收藏快照、来源引用、收藏时间和批注（独立保留）
 ├── archives/            每日留档
 ├── raw/                 每次搜索的候选记录
 ├── reports/             完整日报文本
@@ -260,8 +263,9 @@ npm test
 
 ```text
 lib/                  插件 Host 半：工具、命令、调度、检索、去重、投递
-lib/web-api.js        Web 面板的只读接口
-client/client.js      Web 面板客户端
+lib/favorites.js      收藏快照、身份、来源对账、搜索排序和批注
+lib/web-api.js        Web 面板读取接口与收藏 / 批注操作接口
+client/client.js      日报正文与收藏面板客户端
 prompts/              给 Agent 的设置和运行指南
 locale/               插件名称与描述的多语言文案
 test/                 Node 内置测试
@@ -271,7 +275,7 @@ scripts/              辅助脚本
 
 ## English
 
-dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional. Run outcomes are shown as success, partial success, or failure, with failure reasons and retryability.
+dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional. Run outcomes are shown as success, partial success, or failure, with failure reasons and retryability. The Web panel includes a favorites view with independent item snapshots, canonical-URL/repository merging, complete saved fact/source/evaluation display without duplicate titles, full source-text search, source-report links, date grouping and ordering, multi-line notes, and confirmed permanent deletion. Favorites, source contexts, and notes are stored locally in `favorites.json` and survive report retention cleanup.
 
 ## License
 

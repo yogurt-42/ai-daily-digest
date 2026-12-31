@@ -196,6 +196,75 @@ window.__ModuleLoader__.load({
       configCompactionUnavailable: "Not available in this environment",
     };
 
+    Object.assign(zh, {
+      subtitle: "本地数据 · 收藏与批注",
+      footer: "数据来自本机 DSH profile；收藏与批注独立保存，不随日报保留期清理。",
+      reportView: "日报正文",
+      favoritesView: "收藏",
+      favorite: "收藏条目",
+      unfavorite: "取消收藏",
+      favoritesLoading: "正在读取收藏…",
+      favoritesEmpty: "还没有收藏。可以在日报条目旁点击收藏。",
+      favoritesSearchEmpty: "没有匹配当前关键词的收藏。",
+      favoritesSearch: "搜索标题、摘要、批注或来源正文",
+      favoritesSearchLabel: "搜索收藏",
+      favoritesNewest: "日期倒序",
+      favoritesOldest: "日期正序",
+      favoritesSort: "排列顺序",
+      favoritesCount: "条收藏",
+      favoriteNews: "新闻",
+      favoriteProject: "项目",
+      favoritedAt: "收藏于",
+      originalLink: "打开原文",
+      sourceReports: "来源日报",
+      sourceUnavailable: "这篇日报已超出保留期",
+      addNote: "添加批注",
+      editNote: "编辑批注",
+      notePlaceholder: "写下这条收藏的批注…",
+      saveNote: "保存批注",
+      cancelEdit: "取消",
+      removeTitle: "确认取消收藏",
+      removeDescription: "取消后，这条收藏及其所有来源引用将被永久删除。",
+      removeNoteWarning: "这条收藏的批注也会一并删除，且无法恢复。",
+      confirmRemove: "永久删除",
+      cancelRemove: "保留收藏",
+      favoriteOperationFailed: "收藏操作失败",
+    });
+    Object.assign(en, {
+      subtitle: "Local data · favorites and notes",
+      footer: "Stored in the local DSH profile. Favorites and notes survive report retention cleanup.",
+      reportView: "Digest",
+      favoritesView: "Favorites",
+      favorite: "Favorite item",
+      unfavorite: "Remove favorite",
+      favoritesLoading: "Loading favorites…",
+      favoritesEmpty: "No favorites yet. Use the favorite action beside a digest item.",
+      favoritesSearchEmpty: "No favorites match this search.",
+      favoritesSearch: "Search titles, summaries, notes, or source text",
+      favoritesSearchLabel: "Search favorites",
+      favoritesNewest: "Newest dates first",
+      favoritesOldest: "Oldest dates first",
+      favoritesSort: "Sort order",
+      favoritesCount: "favorites",
+      favoriteNews: "News",
+      favoriteProject: "Project",
+      favoritedAt: "Favorited",
+      originalLink: "Open original",
+      sourceReports: "Source reports",
+      sourceUnavailable: "This report is beyond the retention period",
+      addNote: "Add note",
+      editNote: "Edit note",
+      notePlaceholder: "Write a note about this favorite…",
+      saveNote: "Save note",
+      cancelEdit: "Cancel",
+      removeTitle: "Remove favorite?",
+      removeDescription: "This permanently deletes the favorite and all of its source references.",
+      removeNoteWarning: "Its note will also be permanently deleted.",
+      confirmRemove: "Delete permanently",
+      cancelRemove: "Keep favorite",
+      favoriteOperationFailed: "Favorite operation failed",
+    });
+
     const CSS = `
       .aid-page {
         height: 100%;
@@ -891,6 +960,310 @@ window.__ModuleLoader__.load({
         font-size: 10px;
         line-height: 16px;
       }
+      .aid-view-tabs {
+        display: inline-flex;
+        gap: 4px;
+        box-sizing: border-box;
+        margin-bottom: 16px;
+        padding: 4px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: 10px;
+        background: var(--dsw-alias-bg-layer-1, #191919);
+      }
+      .aid-view-tab {
+        min-width: 96px;
+        height: 32px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 7px;
+        color: var(--dsw-alias-label-tertiary);
+        background: transparent;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .aid-view-tab[aria-selected="true"] {
+        color: var(--dsw-alias-label-primary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
+        font-weight: 500;
+      }
+      .aid-view-tab:focus-visible,
+      .aid-favorite-toggle:focus-visible,
+      .aid-favorite-source:focus-visible {
+        outline: 2px solid var(--dsw-focus-ring-color, #4c8dff);
+        outline-offset: 2px;
+      }
+      .aid-report-entry {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 0 -8px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        scroll-margin-top: 24px;
+      }
+      .aid-report-entry:target {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05));
+      }
+      .aid-report-entry .aid-report-p {
+        flex: 1;
+        min-width: 0;
+      }
+      .aid-favorite-toggle {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        margin-top: -4px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        color: var(--dsw-alias-label-tertiary);
+        background: transparent;
+        cursor: pointer;
+        transition: color 0.15s, background-color 0.15s;
+      }
+      .aid-favorite-toggle:hover:not(:disabled) {
+        color: var(--dsw-alias-label-primary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.07));
+      }
+      .aid-favorite-toggle.is-favorited {
+        color: var(--dsw-alias-state-warning-primary, #e5a84b);
+      }
+      .aid-favorite-toggle:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .aid-favorites-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .aid-favorites-search {
+        flex: 1;
+        min-width: 0;
+      }
+      .aid-favorites-search input {
+        width: 100%;
+        height: 36px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.14));
+        border-radius: 9px;
+        outline: 0;
+        color: var(--dsw-alias-label-primary);
+        background: var(--dsw-alias-bg-layer-1, #191919);
+        font: inherit;
+        font-size: 12px;
+      }
+      .aid-favorites-search input:focus {
+        border-color: var(--dsw-alias-state-business-primary, #4c8dff);
+      }
+      .aid-favorite-group {
+        margin-bottom: 20px;
+      }
+      .aid-favorite-group-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .aid-favorite-group-count {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        font-weight: 400;
+      }
+      .aid-favorite-list {
+        display: grid;
+        gap: 10px;
+      }
+      .aid-favorite-card {
+        box-sizing: border-box;
+        padding: 16px 18px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.12));
+        border-radius: var(--dsw-radius-lg, 12px);
+        background: var(--dsw-alias-bg-layer-1, #191919);
+      }
+      .aid-favorite-title-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .aid-favorite-title-wrap {
+        min-width: 0;
+      }
+      .aid-favorite-title {
+        display: inline;
+        color: var(--dsw-alias-label-primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 22px;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+      }
+      a.aid-favorite-title:hover {
+        color: var(--dsw-alias-state-business-primary, #4c8dff);
+      }
+      .aid-favorite-kind {
+        display: inline-flex;
+        margin-left: 8px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        color: var(--dsw-alias-label-tertiary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+        font-size: 10px;
+        font-weight: 400;
+        vertical-align: 1px;
+      }
+      .aid-favorite-meta {
+        margin-top: 5px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+      }
+      .aid-favorite-summary {
+        margin: 10px 0 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 20px;
+        white-space: pre-wrap;
+      }
+      .aid-favorite-context {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 0.5px solid var(--dsw-alias-border-l4, rgba(255, 255, 255, 0.08));
+      }
+      .aid-favorite-context .aid-report-p:last-child {
+        margin-bottom: 0;
+      }
+      .aid-favorite-note {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border-left: 2px solid var(--dsw-alias-state-business-primary, #4c8dff);
+        border-radius: 0 8px 8px 0;
+        color: var(--dsw-alias-label-secondary);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.04));
+        font-size: 12px;
+        line-height: 20px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .aid-favorite-actions,
+      .aid-favorite-sources,
+      .aid-note-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .aid-favorite-source {
+        padding: 2px 8px;
+        border: 0;
+        border-radius: 999px;
+        color: var(--dsw-alias-state-business-primary, #4c8dff);
+        background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.05));
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .aid-favorite-source:disabled {
+        color: var(--dsw-alias-label-tertiary);
+        cursor: default;
+        text-decoration: line-through;
+      }
+      .aid-note-editor {
+        margin-top: 12px;
+      }
+      .aid-note-editor textarea {
+        width: 100%;
+        min-height: 96px;
+        box-sizing: border-box;
+        resize: vertical;
+        padding: 10px 12px;
+        border: 0.5px solid var(--dsw-alias-border-l3, rgba(255, 255, 255, 0.16));
+        border-radius: 9px;
+        outline: 0;
+        color: var(--dsw-alias-label-primary);
+        background: var(--dsw-alias-bg-layer-2, #232323);
+        font: inherit;
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-note-editor textarea:focus {
+        border-color: var(--dsw-alias-state-business-primary, #4c8dff);
+      }
+      .aid-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 24px;
+        background: rgba(0, 0, 0, 0.58);
+      }
+      .aid-modal {
+        width: min(440px, 100%);
+        box-sizing: border-box;
+        padding: 22px;
+        border: 0.5px solid var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.18));
+        border-radius: 14px;
+        background: var(--dsw-alias-bg-layer-2, #232323);
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42);
+      }
+      .aid-modal-title {
+        margin: 0 0 10px;
+        color: var(--dsw-alias-label-primary);
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .aid-modal-copy {
+        margin: 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-modal-warning {
+        margin: 12px 0 0;
+        color: var(--dsw-alias-state-warning-primary, #e5a84b);
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .aid-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .aid-button-danger {
+        border-color: var(--dsw-alias-state-error-primary, #e06c75);
+        color: var(--dsw-alias-state-error-primary, #e06c75);
+      }
+      @media (max-width: 640px) {
+        .aid-favorites-toolbar,
+        .aid-favorite-title-row {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .aid-favorites-toolbar .aid-button {
+          align-self: flex-start;
+        }
+        .aid-view-tabs {
+          display: flex;
+        }
+        .aid-view-tab {
+          flex: 1;
+          min-width: 0;
+        }
+      }
       @media (max-width: 980px) {
         .aid-main-grid {
           grid-template-columns: 1fr;
@@ -1002,7 +1375,48 @@ window.__ModuleLoader__.load({
         });
     }
 
-    function renderReportLines(text) {
+    async function favoriteRequest(action, payload = {}) {
+      const response = await fetch(`api/ai-daily-digest/favorites/${action}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      let body = null;
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+      if (!response.ok || !body || body.ok !== true) {
+        throw new Error(body?.error?.message || `HTTP ${response.status}`);
+      }
+      return body.value;
+    }
+
+    function BookmarkIcon({ filled = false, size = 17 }) {
+      return h(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 24 24",
+          fill: filled ? "currentColor" : "none",
+          "aria-hidden": "true",
+          focusable: "false",
+        },
+        h("path", {
+          d: "M6.5 4.5c0-.83.67-1.5 1.5-1.5h8c.83 0 1.5.67 1.5 1.5v16l-5.5-3.8-5.5 3.8v-16Z",
+          stroke: "currentColor",
+          strokeWidth: 1.6,
+          strokeLinejoin: "round",
+        }),
+      );
+    }
+
+    function renderReportLines(text, options = {}) {
+      const items = Array.isArray(options.items) ? options.items : [];
+      const favoriteIds = options.favoriteIds || new Set();
+      const used = new Set();
       return String(text ?? "")
         .split(/\r?\n/)
         .map((line, index) => {
@@ -1017,8 +1431,284 @@ window.__ModuleLoader__.load({
           if (trimmed.startsWith("### ")) {
             return h("h3", { key: index, className: "aid-report-section" }, inlineText(trimmed.slice(4)));
           }
-          return h("p", { key: index, className: "aid-report-p" }, inlineText(trimmed));
+          const item = items.find((candidate) => {
+            if (!candidate?.id || used.has(candidate.id)) return false;
+            if (candidate.url && trimmed.includes(candidate.url)) return true;
+            if (candidate.kind === "project" && candidate.repo && trimmed.includes(candidate.repo)) return true;
+            return candidate.title && trimmed.includes(`**${candidate.title}**`);
+          });
+          if (!item) return h("p", { key: index, className: "aid-report-p" }, inlineText(trimmed));
+          used.add(item.id);
+          const favorited = favoriteIds.has(item.id);
+          return h(
+            "div",
+            {
+              key: index,
+              id: `aid-favorite-${item.id}`,
+              className: "aid-report-entry",
+            },
+            h("p", { className: "aid-report-p" }, inlineText(trimmed)),
+            h(
+              "button",
+              {
+                type: "button",
+                className: `aid-favorite-toggle${favorited ? " is-favorited" : ""}`,
+                title: favorited ? options.t("unfavorite") : options.t("favorite"),
+                "aria-label": favorited ? options.t("unfavorite") : options.t("favorite"),
+                "aria-pressed": favorited,
+                disabled: options.busyOperation?.id === item.id,
+                onClick: () => options.onToggle(item, favorited),
+              },
+              h(BookmarkIcon, { filled: favorited }),
+            ),
+          );
         });
+    }
+
+    function favoriteContextBody(text) {
+      const lines = String(text ?? "").split(/\r?\n/);
+      if (!lines.length) return "";
+      const first = lines[0]
+        .replace(/^\s*\d+\.\s+\*\*[^*]+\*\*\s*(?:[—–-]\s*)?/, "")
+        .replace(/^\s*-\s+`[^`]+`\s*[:：]?\s*/, "");
+      return (first.trim() ? [first, ...lines.slice(1)] : lines.slice(1)).join("\n");
+    }
+
+    function FavoritesView({
+      items,
+      loading,
+      busyOperation,
+      reportKeys,
+      onRemove,
+      onNote,
+      onSource,
+      t,
+    }) {
+      const [query, setQuery] = useState("");
+      const [order, setOrder] = useState("desc");
+      const [editingId, setEditingId] = useState(null);
+      const [draft, setDraft] = useState("");
+      const direction = order === "asc" ? 1 : -1;
+      const terms = query.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+      const visible = items
+        .filter((item) => {
+          if (!terms.length) return true;
+          const contextText = Object.values(item.searchContexts || {}).join("\n");
+          const haystack = `${item.title}\n${item.summary}\n${item.note}\n${contextText}`.normalize("NFKC").toLowerCase();
+          return terms.every((term) => haystack.includes(term));
+        })
+        .slice()
+        .sort((a, b) => direction * (
+          String(a.primarySource?.date || "").localeCompare(String(b.primarySource?.date || "")) ||
+          String(a.favoritedAt || "").localeCompare(String(b.favoritedAt || "")) ||
+          String(a.title || "").localeCompare(String(b.title || ""))
+        ));
+      const groups = [];
+      for (const item of visible) {
+        const date = item.primarySource?.date || "";
+        let group = groups.find((entry) => entry.date === date);
+        if (!group) {
+          group = { date, items: [] };
+          groups.push(group);
+        }
+        group.items.push(item);
+      }
+
+      async function saveNote(item) {
+        const saved = await onNote(item.id, draft);
+        if (saved) {
+          setEditingId(null);
+          setDraft("");
+        }
+      }
+
+      return h(
+        "section",
+        { "aria-label": t("favoritesView") },
+        h(
+          "div",
+          { className: "aid-favorites-toolbar" },
+          h(
+            "div",
+            { className: "aid-favorites-search" },
+            h("input", {
+              type: "search",
+              value: query,
+              placeholder: t("favoritesSearch"),
+              "aria-label": t("favoritesSearchLabel"),
+              onChange: (event) => setQuery(event.target.value),
+            }),
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "aid-button",
+              "aria-label": t("favoritesSort"),
+              onClick: () => setOrder((current) => (current === "desc" ? "asc" : "desc")),
+            },
+            order === "desc" ? t("favoritesNewest") : t("favoritesOldest"),
+          ),
+        ),
+        loading
+          ? h("div", { className: "aid-state" }, h("p", { className: "aid-state-title" }, t("favoritesLoading")))
+          : !items.length
+            ? h("div", { className: "aid-state" }, h("p", { className: "aid-state-title" }, t("favoritesEmpty")))
+            : !groups.length
+              ? h("div", { className: "aid-state" }, h("p", { className: "aid-state-title" }, t("favoritesSearchEmpty")))
+              : groups.map((group) =>
+                  h(
+                    "div",
+                    { key: group.date, className: "aid-favorite-group" },
+                    h(
+                      "div",
+                      { className: "aid-favorite-group-head" },
+                      group.date,
+                      h("span", { className: "aid-favorite-group-count" }, `${group.items.length} ${t("favoritesCount")}`),
+                    ),
+                    h(
+                      "div",
+                      { className: "aid-favorite-list" },
+                      group.items.map((item) => {
+                        const busy = busyOperation?.id === item.id;
+                        const editing = editingId === item.id;
+                        const primaryKey = `${item.primarySource?.date || ""}#${item.primarySource?.version ?? 0}`;
+                        const primaryContext = item.searchContexts?.[primaryKey] || Object.values(item.searchContexts || {})[0] || "";
+                        const title = /^https?:\/\//.test(item.url || "")
+                          ? h("a", { className: "aid-favorite-title", href: item.url, target: "_blank", rel: "noopener noreferrer" }, item.title)
+                          : h("span", { className: "aid-favorite-title" }, item.title);
+                        return h(
+                          "article",
+                          { key: item.id, className: "aid-favorite-card" },
+                          h(
+                            "div",
+                            { className: "aid-favorite-title-row" },
+                            h(
+                              "div",
+                              { className: "aid-favorite-title-wrap" },
+                              title,
+                              h("span", { className: "aid-favorite-kind" }, t(item.kind === "project" ? "favoriteProject" : "favoriteNews")),
+                              h(
+                                "div",
+                                { className: "aid-favorite-meta" },
+                                `${item.source || item.url} · ${t("favoritedAt")} ${formatDateTime(item.favoritedAt)}`,
+                              ),
+                            ),
+                            h(
+                              "button",
+                              {
+                                type: "button",
+                                className: "aid-favorite-toggle is-favorited",
+                                title: t("unfavorite"),
+                                "aria-label": t("unfavorite"),
+                                disabled: busy,
+                                onClick: () => onRemove(item),
+                              },
+                              h(BookmarkIcon, { filled: true }),
+                            ),
+                          ),
+                          primaryContext
+                            ? h("div", { className: "aid-report aid-favorite-context" }, renderReportLines(favoriteContextBody(primaryContext), { t }))
+                            : item.summary
+                              ? h("p", { className: "aid-favorite-summary" }, item.summary)
+                              : null,
+                          item.note && !editing ? h("div", { className: "aid-favorite-note" }, item.note) : null,
+                          editing
+                            ? h(
+                                "div",
+                                { className: "aid-note-editor" },
+                                h("textarea", {
+                                  value: draft,
+                                  maxLength: 4000,
+                                  placeholder: t("notePlaceholder"),
+                                  onChange: (event) => setDraft(event.target.value),
+                                }),
+                                h(
+                                  "div",
+                                  { className: "aid-note-actions" },
+                                  h("button", { type: "button", className: "aid-button", disabled: busy, onClick: () => saveNote(item) }, t("saveNote")),
+                                  h("button", { type: "button", className: "aid-button", disabled: busy, onClick: () => setEditingId(null) }, t("cancelEdit")),
+                                ),
+                              )
+                            : null,
+                          h(
+                            "div",
+                            { className: "aid-favorite-actions" },
+                            h("a", { className: "aid-link-button", href: item.url, target: "_blank", rel: "noopener noreferrer" }, t("originalLink")),
+                            h(
+                              "button",
+                              {
+                                type: "button",
+                                className: "aid-button",
+                                disabled: busy,
+                                onClick: () => {
+                                  setEditingId(item.id);
+                                  setDraft(item.note || "");
+                                },
+                              },
+                              item.note ? t("editNote") : t("addNote"),
+                            ),
+                          ),
+                          h(
+                            "div",
+                            { className: "aid-favorite-sources" },
+                            h("span", { className: "aid-card-meta" }, t("sourceReports")),
+                            (Array.isArray(item.sources) ? item.sources : []).map((source) => {
+                              const key = `${source.date}#${source.version ?? 0}`;
+                              const available = reportKeys.has(key);
+                              return h(
+                                "button",
+                                {
+                                  key,
+                                  type: "button",
+                                  className: "aid-favorite-source",
+                                  disabled: !available,
+                                  title: available ? key : t("sourceUnavailable"),
+                                  onClick: () => onSource(source, item.id),
+                                },
+                                `${source.date} · v${source.version ?? 0}`,
+                              );
+                            }),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+      );
+    }
+
+    function ConfirmRemoveDialog({ item, busy, onCancel, onConfirm, t }) {
+      useEffect(() => {
+        function closeOnEscape(event) {
+          if (event.key === "Escape" && !busy) onCancel();
+        }
+        window.addEventListener("keydown", closeOnEscape);
+        return () => window.removeEventListener("keydown", closeOnEscape);
+      }, [busy, onCancel]);
+      return h(
+        "div",
+        {
+          className: "aid-modal-backdrop",
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget && !busy) onCancel();
+          },
+        },
+        h(
+          "div",
+          { className: "aid-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "aid-remove-title" },
+          h("h2", { id: "aid-remove-title", className: "aid-modal-title" }, t("removeTitle")),
+          h("p", { className: "aid-modal-copy" }, `「${item.title}」`),
+          h("p", { className: "aid-modal-copy" }, t("removeDescription")),
+          item.note ? h("p", { className: "aid-modal-warning" }, t("removeNoteWarning")) : null,
+          h(
+            "div",
+            { className: "aid-modal-actions" },
+            h("button", { type: "button", className: "aid-button", autoFocus: true, disabled: busy, onClick: onCancel }, t("cancelRemove")),
+            h("button", { type: "button", className: "aid-button aid-button-danger", disabled: busy, onClick: onConfirm }, t("confirmRemove")),
+          ),
+        ),
+      );
     }
 
     function DigestIcon({ size = 16 }) {
@@ -1061,18 +1751,39 @@ window.__ModuleLoader__.load({
 
       function DigestPage() {
         const [state, setState] = useState({ loading: true, error: "", data: null });
+        const [activeView, setActiveView] = useState("report");
         const [selectedKey, setSelectedKey] = useState(null);
         const [calendarOpen, setCalendarOpen] = useState(false);
         const [calendarMonth, setCalendarMonth] = useState(() => dateKeyOf(new Date()).slice(0, 7));
         const [dateFilter, setDateFilter] = useState(null);
         const [historyPage, setHistoryPage] = useState(0);
         const [reportBodies, setReportBodies] = useState({});
+        const [reportItemMap, setReportItemMap] = useState({});
         const [reportLoadingKey, setReportLoadingKey] = useState(null);
         const [reportError, setReportError] = useState({ key: "", message: "" });
+        const [favorites, setFavorites] = useState({ loading: true, error: "", items: [] });
+        const [busyOperation, setBusyOperation] = useState(null);
+        const [pendingRemove, setPendingRemove] = useState(null);
+        const [pendingAnchor, setPendingAnchor] = useState(null);
         const datePickerRef = useRef(null);
+
+        async function loadFavorites() {
+          setFavorites((prev) => ({ ...prev, loading: true, error: "" }));
+          try {
+            const value = await favoriteRequest("list");
+            setFavorites({ loading: false, error: "", items: Array.isArray(value.items) ? value.items : [] });
+          } catch (err) {
+            setFavorites((prev) => ({
+              ...prev,
+              loading: false,
+              error: String(err?.message ?? err),
+            }));
+          }
+        }
 
         async function load() {
           setState((prev) => ({ ...prev, loading: true, error: "" }));
+          loadFavorites();
           try {
             const response = await fetch("api/ai-daily-digest/overview", {
               method: "POST",
@@ -1095,8 +1806,10 @@ window.__ModuleLoader__.load({
             setHistoryPage(0);
             setCalendarOpen(false);
             setReportBodies(first?.report ? { [reportCacheKey(first)]: first.report } : {});
+            setReportItemMap({});
             setReportLoadingKey(null);
             setReportError({ key: "", message: "" });
+            setPendingAnchor(null);
             setState({ loading: false, error: "", data: value });
           } catch (err) {
             setState((prev) => ({
@@ -1129,6 +1842,7 @@ window.__ModuleLoader__.load({
               throw new Error(body?.error?.message || "HTTP " + response.status);
             }
             setReportBodies((prev) => ({ ...prev, [key]: body.value.report }));
+            setReportItemMap((prev) => ({ ...prev, [key]: Array.isArray(body.value.items) ? body.value.items : [] }));
           } catch (err) {
             setReportError({ key, message: String(err?.message ?? err) });
           } finally {
@@ -1139,8 +1853,84 @@ window.__ModuleLoader__.load({
         function selectReport(report) {
           if (!report) return;
           const key = reportCacheKey(report);
+          setActiveView("report");
           setSelectedKey(key);
           if (reportBodies[key] === undefined) loadReport(report);
+        }
+
+        function upsertFavorite(record) {
+          setFavorites((prev) => ({
+            ...prev,
+            items: prev.items.some((item) => item.id === record.id)
+              ? prev.items.map((item) => (item.id === record.id ? record : item))
+              : [...prev.items, record],
+          }));
+        }
+
+        async function toggleFavorite(item, favorited) {
+          if (favorited) {
+            const record = favorites.items.find((entry) => entry.id === item.id);
+            setPendingRemove({ ...item, note: record?.note || "" });
+            return;
+          }
+          if (!selected) return;
+          setBusyOperation({ action: "add", id: item.id });
+          setFavorites((prev) => ({ ...prev, error: "" }));
+          try {
+            const value = await favoriteRequest("add", {
+              date: selected.date,
+              version: selected.version ?? 0,
+              id: item.id,
+            });
+            upsertFavorite(value.favorite);
+          } catch (err) {
+            setFavorites((prev) => ({ ...prev, error: String(err?.message ?? err) }));
+          } finally {
+            setBusyOperation(null);
+          }
+        }
+
+        function requestFavoriteRemove(item) {
+          setPendingRemove(item);
+        }
+
+        async function confirmFavoriteRemove() {
+          if (!pendingRemove) return;
+          const id = pendingRemove.id;
+          setBusyOperation({ action: "remove", id });
+          setFavorites((prev) => ({ ...prev, error: "" }));
+          try {
+            await favoriteRequest("remove", { id });
+            setFavorites((prev) => ({ ...prev, items: prev.items.filter((item) => item.id !== id) }));
+            setPendingRemove(null);
+          } catch (err) {
+            setFavorites((prev) => ({ ...prev, error: String(err?.message ?? err) }));
+            setPendingRemove(null);
+          } finally {
+            setBusyOperation(null);
+          }
+        }
+
+        async function saveFavoriteNote(id, note) {
+          setBusyOperation({ action: "note", id });
+          setFavorites((prev) => ({ ...prev, error: "" }));
+          try {
+            const value = await favoriteRequest("note", { id, note });
+            upsertFavorite(value.favorite);
+            return true;
+          } catch (err) {
+            setFavorites((prev) => ({ ...prev, error: String(err?.message ?? err) }));
+            return false;
+          } finally {
+            setBusyOperation(null);
+          }
+        }
+
+        function openFavoriteSource(source, itemId) {
+          const report = reports.find((entry) => reportCacheKey(entry) === `${source.date}#${source.version ?? 0}`);
+          if (!report) return;
+          selectReport(report);
+          setPendingAnchor({ key: reportCacheKey(report), itemId });
         }
 
         useEffect(() => {
@@ -1182,8 +1972,28 @@ window.__ModuleLoader__.load({
         const selectedReportLoading = selected ? reportLoadingKey === reportCacheKey(selected) : false;
         const selectedReportError =
           selected && reportError.key === reportCacheKey(selected) ? reportError.message : "";
+        const selectedItems = selected
+          ? reportItemMap[reportCacheKey(selected)] || selected.items || []
+          : [];
+        const favoriteIds = new Set(favorites.items.map((item) => item.id));
+        if (favorites.loading || favorites.error) {
+          for (const report of reports) {
+            for (const item of Array.isArray(report.items) ? report.items : []) {
+              if (item.favorited) favoriteIds.add(item.id);
+            }
+          }
+        }
+        const reportKeys = new Set(reports.map((report) => reportCacheKey(report)));
         const todayKey = dateKeyOf(new Date());
         const reportDateSet = new Set(reports.map((report) => report.date));
+
+        useEffect(() => {
+          if (!pendingAnchor || activeView !== "report" || !selected || selectedBody === undefined) return;
+          if (pendingAnchor.key !== reportCacheKey(selected)) return;
+          const element = document.getElementById(`aid-favorite-${pendingAnchor.itemId}`);
+          if (element) element.scrollIntoView({ block: "center", behavior: "smooth" });
+          setPendingAnchor(null);
+        }, [activeView, selectedBody, pendingAnchor, selectedKey]);
 
         function toggleCalendar() {
           if (calendarOpen) {
@@ -1443,7 +2253,17 @@ window.__ModuleLoader__.load({
               ),
             ),
             selectedBody !== undefined
-              ? h("div", { className: "aid-report" }, renderReportLines(selectedBody))
+              ? h(
+                  "div",
+                  { className: "aid-report" },
+                  renderReportLines(selectedBody, {
+                    items: selectedItems,
+                    favoriteIds,
+                    busyOperation,
+                    onToggle: toggleFavorite,
+                    t,
+                  }),
+                )
               : selected
                 ? selectedReportLoading
                   ? h("p", { className: "aid-muted aid-report-loading" }, t("reportLoading"))
@@ -1766,6 +2586,27 @@ window.__ModuleLoader__.load({
           ];
         }
 
+        const viewTabs = data?.configured
+          ? h(
+              "div",
+              { className: "aid-view-tabs", role: "tablist", "aria-label": t("title") },
+              ["report", "favorites"].map((view) =>
+                h(
+                  "button",
+                  {
+                    key: view,
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": activeView === view,
+                    className: "aid-view-tab",
+                    onClick: () => setActiveView(view),
+                  },
+                  t(view === "report" ? "reportView" : "favoritesView"),
+                ),
+              ),
+            )
+          : null;
+
         return h(
           "div",
           { className: "aid-page" },
@@ -1773,8 +2614,32 @@ window.__ModuleLoader__.load({
             "div",
             { className: "aid-content" },
             header,
-            body,
+            viewTabs,
+            favorites.error && data?.configured
+              ? h("div", { className: "aid-alert", role: "alert" }, `${t("favoriteOperationFailed")}：${favorites.error}`)
+              : null,
+            activeView === "favorites" && data?.configured
+              ? h(FavoritesView, {
+                  items: favorites.items,
+                  loading: favorites.loading,
+                  busyOperation,
+                  reportKeys,
+                  onRemove: requestFavoriteRemove,
+                  onNote: saveFavoriteNote,
+                  onSource: openFavoriteSource,
+                  t,
+                })
+              : body,
           ),
+          pendingRemove
+            ? h(ConfirmRemoveDialog, {
+                item: pendingRemove,
+                busy: busyOperation?.id === pendingRemove.id,
+                onCancel: () => setPendingRemove(null),
+                onConfirm: confirmFavoriteRemove,
+                t,
+              })
+            : null,
         );
       }
 
