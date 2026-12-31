@@ -142,9 +142,9 @@ dsh plugin --profile web add github:yogurt-42/ai-daily-digest
 - 顶部有最近日报和历史日报；同一天的多个版本会分别列出并用 `v0`、`v1` 标注；日历里有日报的日期标绿，点击选中该日期的最新版本。
 - 历史列表里可以选择同一天的其他版本；旧日报正文按需读取，打开面板时不会一次性传输全部历史文本。
 - 每条正文可以通过书签按钮单独收藏；新闻按规范化 URL 合并，GitHub 项目按仓库身份合并。同一收藏固定归入首次收藏时的日报日期，后续重复出现只追加来源，不覆盖首次快照或批注。
-- 收藏卡片会直接显示首次收藏时该条目的完整事实、原文链接和评价，而不只显示短摘要；展示时去掉与卡片标题重复的序号和标题，其他来源继续用于合并搜索与跳转。收藏视图支持按日报日期正序 / 倒序、标题 / 摘要 / 批注 / 来源条目的正文与评价关键词搜索，以及每条一份多行批注。来源按钮可跳回对应日报版本；搜索上下文在收藏时独立保存，原日报清理后仍可检索，已有收藏会自动补齐。
+- 收藏卡片会直接显示首次收藏时该条目的完整事实、原文链接和评价，而不只显示短摘要；展示时去掉与卡片标题重复的序号和标题，其他来源继续用于合并搜索与跳转。收藏视图支持按日报日期正序 / 倒序，以及标题、摘要、批注、日报条目正文与评价的关键词搜索，并支持每条一份多行批注。来源按钮可跳回对应日报版本；搜索上下文在收藏时独立保存，原日报清理后仍可检索，已有收藏会自动补齐。
 - 在正文或收藏视图取消收藏都会先要求确认；确认后永久删除收藏、全部来源引用和批注，不提供回收站。
-- 下方是运行状态、偏好和设置概览。刷新只重新读取本地数据，不会触发抓取或生成；只有收藏与批注操作会修改本地收藏数据。
+- 下方是运行状态、偏好和设置概览。刷新会重新读取本地数据，并可能进行本地来源对账和索引补齐；收藏与批注操作也会修改收藏文件。这些操作都不会联网抓取或生成日报。
 
 ### 同一天多次生成
 
@@ -275,7 +275,7 @@ scripts/              辅助脚本
 
 ## English
 
-dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional. Run outcomes are shown as success, partial success, or failure, with failure reasons and retryability. The Web panel includes a favorites view with independent item snapshots, canonical-URL/repository merging, complete saved fact/source/evaluation display without duplicate titles, full source-text search, source-report links, date grouping and ordering, multi-line notes, and confirmed permanent deletion. Favorites, source contexts, and notes are stored locally in `favorites.json` and survive report retention cleanup.
+dsh-ai-daily-digest is a DeepSeek Harness plugin for a daily AI digest. It follows your long-term and temporary interests, searches news through the host's web search provider, tracks GitHub projects, deduplicates against recent archives, and writes each item as a neutral fact followed by an evaluation. Evaluations inherit the target conversation's agent persona by default, with an optional report-only voice. The guided `/digest setup` flow confirms preferences, counts, backfills, schedule, and persona sources before activation. Reports, candidates, and preferences stay under `$DSH_HOME/ai-daily-digest/<profile>/`; a GitHub token is optional. Run outcomes are shown as success, partial success, or failure, with failure reasons and retryability. The Web panel includes a favorites view with independent item snapshots, canonical-URL/repository merging, complete saved fact/source/evaluation display without duplicate titles, digest-item text search, source-report links, date grouping and ordering, multi-line notes, and confirmed permanent deletion. Favorites, source contexts, and notes are stored locally in `favorites.json` and survive report retention cleanup.
 
 ## License
 

@@ -206,7 +206,7 @@ window.__ModuleLoader__.load({
       favoritesLoading: "正在读取收藏…",
       favoritesEmpty: "还没有收藏。可以在日报条目旁点击收藏。",
       favoritesSearchEmpty: "没有匹配当前关键词的收藏。",
-      favoritesSearch: "搜索标题、摘要、批注或来源正文",
+      favoritesSearch: "搜索标题、摘要、批注或日报条目正文",
       favoritesSearchLabel: "搜索收藏",
       favoritesNewest: "日期倒序",
       favoritesOldest: "日期正序",
@@ -240,7 +240,7 @@ window.__ModuleLoader__.load({
       favoritesLoading: "Loading favorites…",
       favoritesEmpty: "No favorites yet. Use the favorite action beside a digest item.",
       favoritesSearchEmpty: "No favorites match this search.",
-      favoritesSearch: "Search titles, summaries, notes, or source text",
+      favoritesSearch: "Search titles, summaries, notes, or digest-item text",
       favoritesSearchLabel: "Search favorites",
       favoritesNewest: "Newest dates first",
       favoritesOldest: "Oldest dates first",
@@ -1465,6 +1465,15 @@ window.__ModuleLoader__.load({
         });
     }
 
+    function isHttpUrl(value) {
+      try {
+        const url = new URL(String(value ?? "").trim());
+        return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+      } catch {
+        return false;
+      }
+    }
+
     function favoriteContextBody(text) {
       const lines = String(text ?? "").split(/\r?\n/);
       if (!lines.length) return "";
@@ -1634,7 +1643,9 @@ window.__ModuleLoader__.load({
                           h(
                             "div",
                             { className: "aid-favorite-actions" },
-                            h("a", { className: "aid-link-button", href: item.url, target: "_blank", rel: "noopener noreferrer" }, t("originalLink")),
+                            isHttpUrl(item.url)
+                              ? h("a", { className: "aid-link-button", href: item.url, target: "_blank", rel: "noopener noreferrer" }, t("originalLink"))
+                              : h("span", { className: "aid-muted" }, item.url),
                             h(
                               "button",
                               {

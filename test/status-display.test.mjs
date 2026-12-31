@@ -81,6 +81,22 @@ test('/digest status shows failed outcomes with retry classification', () => {
   assert.match(text, /自动重试：不会自动重试（配置类）/);
 });
 
+test('/digest status labels timeout failures explicitly', () => {
+  configure();
+  const state = loadState();
+  state.lastRunOutcome = 'failed';
+  state.lastAutoFailure = {
+    code: 'RUN_TIMEOUT',
+    class: 'timeout',
+    retryable: true,
+    message: '触发后 60 分钟仍未提交',
+  };
+  saveState(state);
+
+  const text = statusText();
+  assert.match(text, /自动重试：会自动重试（超时类）/);
+});
+
 test('the web overview exposes outcome and failure classification', () => {
   configure();
   const state = loadState();

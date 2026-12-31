@@ -193,6 +193,62 @@ test('legacy favorites backfill searchable context and retain it after report cl
   assert.deepEqual(favorites.listFavorites({ query: '游戏' }).map((item) => item.id), [id]);
 });
 
+test('last news context stops before the report-level trailing question', () => {
+  const date = '2026-12-30';
+  writeNews(date, 0, 'Unrelated news', 'https://example.com/unrelated');
+  fs.mkdirSync(paths.REPORTS_DIR, { recursive: true });
+  fs.writeFileSync(paths.reportPath(date, 0), [
+    '1. **Unrelated news** — 一条普通新闻',
+    '   原文：[example.com](https://example.com/unrelated)',
+    '   评价：与量子计算无关。',
+    '',
+    '要不要临时关注量子计算？',
+  ].join('\n'));
+  const id = favorites.favoriteId('news', 'https://example.com/unrelated');
+  favorites.addFavorite({ date, version: 0, id });
+
+  assert.deepEqual(favorites.listFavorites({ query: '普通新闻' }).map((item) => item.id), [id]);
+  assert.equal(favorites.listFavorites({ query: '要不要临时关注' }).length, 0);
+  assert.doesNotMatch(favorites.listFavorites()[0].searchContexts[`${date}#0`], /量子计算？/);
+});
+
+test('last project context stops before the report-level trailing question', () => {
+  const date = '2026-12-30';
+  archive.writeArchive({ date, news: [], projects: ['owner/project'] });
+  fs.mkdirSync(paths.REPORTS_DIR, { recursive: true });
+  fs.writeFileSync(paths.reportPath(date, 0), [
+    '1. **owner/project** — 一个普通项目',
+    '   原文：[github.com](https://github.com/owner/project)',
+    '   评价：项目本身与主题无关。',
+    '',
+    '要不要临时关注量子计算？',
+  ].join('\n'));
+  const id = favorites.favoriteId('project', 'owner/project');
+  favorites.addFavorite({ date, version: 0, id });
+
+  assert.deepEqual(favorites.listFavorites({ query: '普通项目' }).map((item) => item.id), [id]);
+  assert.equal(favorites.listFavorites({ query: '要不要临时关注' }).length, 0);
+  assert.doesNotMatch(favorites.listFavorites()[0].searchContexts[`${date}#0`], /量子计算？/);
+});
+
+test('favorite identities and archived entries reject non-HTTP(S) URLs', () => {
+  assert.equal(favorites.favoriteId('news', 'javascript:alert(1)'), '');
+  assert.equal(favorites.favoriteId('news', 'ftp://example.com/file'), '');
+  assert.ok(favorites.favoriteId('news', 'https://example.com/safe'));
+  const date = '2026-12-30';
+  archive.writeArchive({
+    date,
+    news: [{ title: 'Unsafe', url: 'javascript:alert(1)', source: 'unsafe', summary: '不安全' }],
+    projects: [],
+  });
+
+  assert.deepEqual(favorites.reportFavoriteItems(date, 0), []);
+  assert.throws(
+    () => favorites.addFavorite({ date, version: 0, id: '' }),
+    (err) => err.code === 'ai-digest/invalid-favorite-item',
+  );
+});
+
 test('note validation rejects non-strings and overlong annotations', () => {
   writeNews('2026-12-30', 0, 'Notes', 'https://example.com/notes');
   const id = favorites.favoriteId('news', 'https://example.com/notes');
